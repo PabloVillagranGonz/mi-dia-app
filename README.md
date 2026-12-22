@@ -160,7 +160,7 @@ src/
   notifications/    Locales en nativo, Web Push en la web (*.web.ts)
   theme/            Colores, tipografías y espaciados
 supabase/
-  migrations/       Esquema, RLS, funciones SQL y crons (0001 → 0009)
+  migrations/       Esquema, RLS, funciones SQL y crons (0001 → 0011)
   functions/        Edge Functions: push, gcal-oauth, gcal-sync, gcal-webhook, admin
 public/             index.html, manifest, iconos, service worker y política de privacidad
 scripts/            Service worker, paquete de funciones, tests SQL

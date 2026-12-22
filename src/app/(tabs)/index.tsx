@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActivitySheet, type SheetTarget } from '@/components/ActivitySheet';
@@ -22,16 +22,18 @@ export default function HoyScreen() {
   const now = useNow();
   const today = now.date;
   const tomorrow = addDays(today, 1);
+  const yesterday = addDays(today, -1);
   const nowMinutes = now.minutes + now.seconds / 60;
 
-  const acts = useRepoQuery(() => repo.getRange(today, tomorrow), `hoy:${today}`);
+  const acts = useRepoQuery(() => repo.getRange(yesterday, tomorrow), `hoy:${today}`);
   const cats = useRepoQuery(() => repo.getCategories(), 'categories');
   const isSunday = weekdayOf(today) === 7;
   const nextWeekStart = addDays(weekStartOf(today), 7);
   const nextWeek = useRepoQuery(() => (isSunday ? repo.getWeek(nextWeekStart) : Promise.resolve(null)), `next:${nextWeekStart}:${isSunday}`);
 
   const [target, setTarget] = useState<SheetTarget | null>(null);
-  const [toggleError, setToggleError] = useState<string | null>(null);
+  const [dayError, setDayError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const timelineY = useRef(0);
   const scrolled = useRef(false);
@@ -46,13 +48,17 @@ export default function HoyScreen() {
   );
   const state = nowState(todays, nowMinutes, tomorrowFirst);
   const progress = progressOf(todays);
+  const ofYesterday = progressOf((acts.data ?? []).filter((a) => a.date === yesterday));
+  const pendingYesterday = ofYesterday.total - ofYesterday.done;
 
-  async function toggle(a: DayActivity) {
-    setToggleError(null);
+  async function act(fn: () => Promise<void>): Promise<boolean> {
+    setDayError(null);
     try {
-      await repo.toggleDone(a.id);
+      await fn();
+      return true;
     } catch (e) {
-      setToggleError(errorMessage(e));
+      setDayError(errorMessage(e));
+      return false;
     }
   }
 
@@ -73,6 +79,7 @@ export default function HoyScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         ref={scrollRef}
+        scrollEnabled={Platform.OS === 'web' || !dragging}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => (acts.refresh(), cats.refresh())} tintColor={colors.accent} />}
       >
@@ -95,12 +102,22 @@ export default function HoyScreen() {
           </Pressable>
         ) : null}
 
+        {pendingYesterday > 0 ? (
+          <Pressable style={styles.yesterday} onPress={() => router.push({ pathname: '/dia/[date]', params: { date: yesterday } })}>
+            <Ionicons name="checkmark-circle-outline" size={20} color={colors.textMuted} />
+            <Text style={styles.yesterdayText}>
+              {pendingYesterday === 1 ? 'Ayer te quedó 1 tarea sin marcar' : `Ayer te quedaron ${pendingYesterday} tareas sin marcar`}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+
         <ProgressCard progress={progress} />
         <NowCard state={state} categoryOf={categoryOf} onPress={(a) => setTarget({ mode: 'edit', activity: a })} />
         <NextCard state={state} onPress={(a) => setTarget({ mode: 'edit', activity: a })} />
 
         <Text style={styles.section}>TU DÍA</Text>
-        {toggleError ? <Text style={styles.error}>{toggleError}</Text> : null}
+        {dayError ? <Text style={styles.error}>{dayError}</Text> : null}
 
         <View onLayout={(e) => (timelineY.current = e.nativeEvent.layout.y)}>
           <Timeline
@@ -109,7 +126,9 @@ export default function HoyScreen() {
             nowMinutes={nowMinutes}
             canCheck
             onPress={(a) => setTarget({ mode: 'edit', activity: a })}
-            onToggle={toggle}
+            onToggle={(a: DayActivity) => act(() => repo.toggleDone(a.id))}
+            onMove={(a, before) => act(() => repo.moveActivity(a.id, before))}
+            onDragChange={setDragging}
             onNowLayout={(y) => {
               if (scrolled.current) return;
               scrolled.current = true;
@@ -147,6 +166,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
   },
+  yesterday: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  yesterdayText: { flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 14 },
   bannerTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 15 },
   bannerText: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },
   fab: {

@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { zonedToInstant } from '../src/domain/clock';
 import { planActivityNotifications } from '../src/domain/notifications';
 
-const MIGRATIONS = ['0001_init.sql', '0002_apply_day_changes.sql', '0003_web_push.sql', '0005_google_calendar.sql', '0007_gcal_hidden.sql', '0008_admin.sql', '0010_admin_system.sql'];
+const MIGRATIONS = ['0001_init.sql', '0002_apply_day_changes.sql', '0003_web_push.sql', '0005_google_calendar.sql', '0007_gcal_hidden.sql', '0008_admin.sql', '0010_admin_system.sql', '0011_push_moved.sql'];
 const USER = '00000000-0000-0000-0000-00000000000a';
 const OTHER = '00000000-0000-0000-0000-00000000000b'; // sin dispositivo suscrito
 const WEEK = '00000000-0000-0000-0000-0000000000f1';
@@ -114,7 +114,7 @@ test('cada minuto de dos días: avisa lo mismo que la app, a su hora y una sola 
   assert.equal(acts.length, expected.length, `esperados ${expected.length} avisos, llegaron ${acts.length}`);
   for (const e of expected) {
     const a = ACTS.find((x) => `act:${x.id}` === e.id)!;
-    const g = got.get(`act:${a.id}:${a.date}`);
+    const g = got.get(`act:${a.id}:${a.date}:${a.start_time}`);
     assert.ok(g, `falta el aviso de «${e.title}» (${a.date} ${a.start_time})`);
     assert.equal(g.row.user_id, USER);
     assert.equal(g.row.title, e.title);
@@ -122,6 +122,15 @@ test('cada minuto de dos días: avisa lo mismo que la app, a su hora y una sola 
     assert.equal(g.row.url, '/');
     assert.equal(g.at.getTime(), e.at.getTime(), `«${e.title}» debe salir justo a su hora`);
   }
+});
+
+test('una actividad que ya avisó y se mueve a otra hora del mismo día avisa de nuevo, una vez', async () => {
+  const db = await setup();
+  const [first] = await claim(db, zonedToInstant('2026-11-09', 9 * 60));
+  await db.query(`update public.day_activities set start_time = '20:10', end_time = '20:20' where id = $1`, [first.key.split(':')[1]]);
+  const at = zonedToInstant('2026-11-09', 20 * 60 + 10);
+  assert.deepEqual((await claim(db, at)).map((r) => r.title), [first.title]);
+  assert.deepEqual(await claim(db, new Date(at.getTime() + minute)), []);
 });
 
 test('la segunda mitad de una actividad que cruza medianoche no avisa', async () => {

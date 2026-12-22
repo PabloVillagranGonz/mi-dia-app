@@ -10,7 +10,7 @@ Cómo está montado Mi Día, cómo se vuelve a montar desde cero y cómo se comp
 
 | Pieza | Estado | Detalle |
 |---|---|---|
-| Base de datos | ✅ | Migraciones `0001` → `0010` aplicadas · RLS en todas las tablas |
+| Base de datos | ✅ | Migraciones `0001` → `0011` aplicadas · RLS en todas las tablas |
 | Auth | ✅ | Email + contraseña · **registro cerrado** · altas desde `/admin` |
 | App web (PWA) | ✅ | Vercel publica cada push a `main` · instalada en el iPhone · funciona sin conexión |
 | Avisos Web Push | ✅ | Función `push` + cron `mi-dia-push` cada minuto · probado en el iPhone |
@@ -69,6 +69,7 @@ npx supabase db query --remote=bnqxmgtpqwhaztvpneyx --yes -f supabase/migrations
 | `0008_admin.sql` | `user_flags` (admin, demo, acceso a Google; la app solo lee la suya) y `reset_user_data()` para la demo |
 | `0009_demo_cron.sql` | Cron `mi-dia-demo-reset` cada noche (04:00 UTC) → función `admin` |
 | `0010_admin_system.sql` | `admin_system_status()`: crons, errores de las funciones y avisos de hoy (sección Sistema) |
+| `0011_push_moved.sql` | `claim_due_push()`: una actividad que cambia de hora el mismo día vuelve a avisar |
 
 > **0004, 0006 y 0009** leen el secreto de Vault. Antes de ejecutarlas por primera vez: `select vault.create_secret('<CRON_SECRET>', 'push_cron_secret');` en una consulta aparte (no en el archivo, que está en git).
 

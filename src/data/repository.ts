@@ -6,8 +6,10 @@ import { applyEventPlan, planEvent } from '@/domain/events';
 import { fromRange, subtractRanges, toRange, type Slot } from '@/domain/intervals';
 import { splitAtMidnight } from '@/domain/midnight';
 import { googleRangesOf, rebuildDay } from '@/domain/rebuildDay';
+import { indexOfStart, moveActivity as planMove } from '@/domain/reorder';
 import { copyDayRows, linkedIds, templateConflicts, templateRows } from '@/domain/template';
 import { addDays, compareDates, weekDates, weekStartOf } from '@/domain/time';
+import { buildTimeline } from '@/domain/timeline';
 import { validateNoOverlap, validationMessage } from '@/domain/validation';
 import {
   generateFromPreviousWeek,
@@ -184,7 +186,9 @@ export function createRepository(store: Store, today: () => ISODate = () => loca
   async function toggleDone(id: string): Promise<void> {
     const a = await store.getDayActivity(id);
     if (!a) return;
-    if (a.date !== today()) throw new UserError('Solo puedes marcar como hechas las actividades de hoy.');
+    if (a.date !== today() && a.date !== addDays(today(), -1)) {
+      throw new UserError('Solo puedes marcar como hechas las actividades de hoy y de ayer.');
+    }
     const done = !a.done;
     await store.updateDayActivity(id, { done, done_at: done ? new Date().toISOString() : null });
     changed();
@@ -368,6 +372,28 @@ export function createRepository(store: Store, today: () => ISODate = () => loca
     changed();
   }
 
+  /**
+   * Arrastrar una tarea dentro de su día: la suelta delante de lo que empieza a `before`
+   * (actividad o hueco; null = al final) y recoloca las demás (spec §4.6).
+   */
+  async function moveActivity(id: string, before: HHMM | null): Promise<void> {
+    const a = await store.getDayActivity(id);
+    if (!a) return;
+    if (compareDates(a.date, today()) < 0) throw new UserError('Los días pasados son de solo lectura.');
+    const day = await store.listDayActivities(a.date, a.date);
+    const to = indexOfStart(buildTimeline(day), before);
+    if (to < 0) throw new UserError('El día ha cambiado mientras la movías. Inténtalo otra vez.');
+    const r = planMove(day, id, to);
+    if (!r.ok) throw new UserError(r.reason === 'locked' ? 'Esta actividad no se puede mover.' : 'No cabe ahí: no hay tiempo libre suficiente.');
+    if (!r.changes.length) return;
+
+    // Primero `edited` (si lo segundo falla, no cambia nada visible); los horarios, en una transacción
+    const toMark = day.filter((x) => x.origin === 'template' && !x.edited && r.changes.some((c) => c.id === x.id));
+    await Promise.all(toMark.map((x) => store.updateDayActivity(x.id, { edited: true })));
+    await store.applyDayChanges({ delete: [], update: r.changes, insert: [] });
+    changed();
+  }
+
   /** Borra una actividad del día (y su otra mitad si cruza medianoche). El hueco queda libre. */
   async function deleteActivity(id: string): Promise<void> {
     const a = await store.getDayActivity(id);
@@ -519,6 +545,7 @@ export function createRepository(store: Store, today: () => ISODate = () => loca
     addManual,
     addEvent,
     updateActivity,
+    moveActivity,
     deleteActivity,
     restoreDay,
     // rutina base

@@ -39,7 +39,7 @@ Este documento junta todas las decisiones tomadas. La interfaz sale de Emergent 
 | Solapes | **No se permiten**: se valida al guardar (rutina base, ajustes del día y actividades manuales) |
 | Eventos puntuales | **Recortan o sustituyen** la rutina de ese día (ver reglas) |
 | Notas | Por actividad y **solo de ese día**. Quedan guardadas en el historial. |
-| Historial | Días y semanas pasados en **solo lectura** |
+| Historial | Días y semanas pasados en **solo lectura**, salvo marcar como hecho lo de **ayer** |
 | Notificaciones | **En la Fase 1**: aviso al inicio de cada actividad (activable por actividad) + recordatorio de planificación los **domingos a las 20:00** |
 | Ensayos (La Liga, charanga…) | **No van en la rutina base**: se añaden como evento puntual cada domingo |
 | Conservatorio | Tipo **tarea** (suma al progreso) |
@@ -171,7 +171,7 @@ Al borrar un evento, el hueco se queda como «Tiempo libre» (no se restaura la 
 - **AHORA**: actividad con `start_time <= ahora < end_time`. Se refresca cada 30 s y al volver a primer plano.
 - **Hueco**: bloque «Tiempo libre» calculado + «Siguiente: X en 25 min».
 - **Progreso del día**: `tareas hechas / total de tareas` del día. Las fijas no cuentan.
-- **Check-off** y **nota** solo para hoy. Días anteriores en solo lectura. Días futuros: se pueden editar horarios y notas, pero no marcar como hecho.
+- **Check-off** para hoy y **ayer** (por si se olvidó tachar algo); en Hoy, un aviso «Ayer te quedaron N tareas sin marcar» abre ese día. **Nota** solo para hoy. Lo demás de los días anteriores, en solo lectura. Días futuros: se pueden editar horarios y notas, pero no marcar como hecho.
 
 ### 4.5 Notificaciones
 - Al inicio de cada actividad con `notify = true`: título = nombre de la actividad; cuerpo = «Hasta las HH:MM · Siguiente: X».
@@ -179,6 +179,13 @@ Al borrar un evento, el hueco se queda como «Tiempo libre» (no se restaura la 
 - **Nativo:** notificaciones locales. iOS solo admite **64 pendientes** → se programan en ventana móvil (hoy + mañana) y se reprograman al abrir la app, al volver a primer plano y tras cualquier cambio.
 - Recordatorio semanal: **domingo 20:00**, «Planifica tu semana». Al tocarlo abre `/planificar`.
 - Si es domingo y la semana siguiente no está planificada → banner en la vista Hoy.
+
+### 4.6 Arrastrar tareas (22-12-2026)
+- En Hoy y en la vista de un día (hoy o futuro), **mantener pulsada** una tarea permite subirla o bajarla. Mientras se arrastra, cada actividad enseña la hora que tendría.
+- **Ancladas:** las fijas, los eventos de Google y las mitades que cruzan medianoche ni se arrastran ni se desplazan. Un evento manual se puede arrastrar, pero no se desplaza al mover otras.
+- **Dentro de su tramo** (entre dos ancladas): se reordena; cada una conserva su duración y las de en medio se desplazan.
+- **A otro tramo:** su sitio queda libre y ocupa «Tiempo libre» del nuevo, empujando lo justo. Si no cabe, no se mueve.
+- Las de plantilla que cambian de hora quedan `edited = true`. Lógica pura: `src/domain/reorder.ts`.
 
 ---
 

@@ -1,5 +1,5 @@
 // GENERADO por scripts/build-functions.mjs desde src/domain/. NO EDITAR.
-// domain-hash: 9008a0b0865d783a
+// domain-hash: d3b9208c18829706
 // src/domain/clock.ts
 var TIMEZONE = "Europe/Madrid";
 var formatter = new Intl.DateTimeFormat("en-GB", {

@@ -20,7 +20,7 @@ export type SheetTarget =
 interface Props {
   target: SheetTarget | null;
   categories: Category[];
-  /** Hoy: se puede marcar como hecho. */
+  /** Hoy y ayer: se puede marcar como hecho. */
   canCheck: boolean;
   /** Día pasado: todo en solo lectura. */
   readOnly?: boolean;

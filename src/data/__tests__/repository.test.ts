@@ -45,7 +45,7 @@ describe('repositorio', () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  test('marcar hecho solo hoy', async () => {
+  test('marcar hecho hoy, no mañana', async () => {
     const { repo } = setup(MON);
     await repo.ensureWeek(MON);
     const [today] = await repo.getDay(MON);
@@ -54,6 +54,51 @@ describe('repositorio', () => {
 
     const [tomorrow] = await repo.getDay(TUE);
     await expect(repo.toggleDone(tomorrow.id)).rejects.toThrow('Solo puedes marcar como hechas');
+  });
+
+  test('marcar hecho también ayer, aunque sea de la semana anterior; antes de ayer no', async () => {
+    const { store } = setup();
+    let now = SUN;
+    const repo = createRepository(store, () => now);
+    await repo.ensureWeek(MON);
+    await repo.addManual(SUN, input('Leer', '10:00', '11:00'));
+    const [leer] = await repo.getDay(SUN);
+
+    now = NEXT_MON;
+    await repo.toggleDone(leer.id);
+    expect((await repo.getDay(SUN))[0].done).toBe(true);
+    await repo.toggleDone(leer.id);
+    expect((await repo.getDay(SUN))[0]).toMatchObject({ done: false, done_at: null });
+
+    now = '2026-11-17';
+    await expect(repo.toggleDone(leer.id)).rejects.toThrow('de hoy y de ayer');
+  });
+
+  test('mover una tarea: recoloca, conserva lo hecho y «aplicar rutina» lo respeta', async () => {
+    const { repo } = setup(MON);
+    await repo.ensureWeek(MON);
+    const find = async (title: string) => (await repo.getDay(TUE)).find((a) => a.title === title)!;
+    await repo.setNote((await find('Deporte')).id, 'pierna');
+    await repo.moveActivity((await find('Practicar instrumento')).id, '09:30');
+    const expected = ['09:30-10:30 Practicar instrumento', '10:30-11:30 Deporte', '11:30-13:30 Programar / proyectos', '13:30-14:00 Casa y recados'];
+    expect(summary(await repo.getDay(TUE)).slice(2, 6)).toEqual(expected);
+    expect(await find('Deporte')).toMatchObject({ note: 'pierna', edited: true });
+    expect((await find('Casa y recados')).edited).toBe(false);
+
+    await repo.applyTemplateToCurrentWeek();
+    expect(summary(await repo.getDay(TUE)).slice(2, 6)).toEqual(expected);
+  });
+
+  test('mover: errores claros', async () => {
+    const { store, repo } = setup(MON);
+    await repo.ensureWeek(MON);
+    const day = await repo.getDay(MON);
+    const id = (title: string) => day.find((a) => a.title === title)!.id;
+    await expect(repo.moveActivity(id('Cena'), '09:30')).rejects.toThrow('no se puede mover');
+    await expect(repo.moveActivity(id('Programar / proyectos'), '09:00')).rejects.toThrow('No cabe');
+    await expect(repo.moveActivity(id('Deporte'), '12:07')).rejects.toThrow('ha cambiado');
+    await expect(createRepository(store, () => TUE).moveActivity(id('Deporte'), '12:30')).rejects.toThrow('solo lectura');
+    expect(await repo.getDay(MON)).toEqual(day);
   });
 
   test('días pasados en solo lectura', async () => {

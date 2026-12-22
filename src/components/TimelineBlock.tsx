@@ -17,6 +17,12 @@ interface ActivityProps {
   canCheck?: boolean;
   onPress?: () => void;
   onToggle?: () => void;
+  /** Se está arrastrando esta fila. */
+  lifted?: boolean;
+  /** Arrastrándola, encima de un sitio donde no cabe. */
+  noRoom?: boolean;
+  onLongPress?: () => void;
+  onPressOut?: () => void;
 }
 
 function TimeColumn({ start, end, dim }: { start: string; end: string; dim?: boolean }) {
@@ -53,7 +59,19 @@ function Check({ done, onPress, disabled }: { done: boolean; onPress?: () => voi
   );
 }
 
-export function TimelineBlock({ activity: a, category, isNow, isPast, canCheck, onPress, onToggle }: ActivityProps) {
+export function TimelineBlock({
+  activity: a,
+  category,
+  isNow,
+  isPast,
+  canCheck,
+  onPress,
+  onToggle,
+  lifted,
+  noRoom,
+  onLongPress,
+  onPressOut,
+}: ActivityProps) {
   const color = category?.color ?? colors.textMuted;
   const dim = a.done;
   return (
@@ -62,10 +80,14 @@ export function TimelineBlock({ activity: a, category, isNow, isPast, canCheck, 
       <Rail color={color} />
       <Pressable
         onPress={onPress}
+        onLongPress={onLongPress}
+        onPressOut={onPressOut}
         style={({ pressed }) => [
           styles.card,
           isNow && { borderColor: colors.accent, backgroundColor: colors.cardRaised },
-          pressed && { opacity: 0.85 },
+          pressed && !lifted && { opacity: 0.85 },
+          lifted && styles.lifted,
+          lifted && noRoom && { borderColor: colors.danger },
         ]}
       >
         <View style={[styles.accentBar, { backgroundColor: color }]} />
@@ -77,8 +99,8 @@ export function TimelineBlock({ activity: a, category, isNow, isPast, canCheck, 
             {a.external_id ? <Ionicons name="logo-google" size={12} color={colors.textMuted} accessibilityLabel="Google Calendar" /> : null}
             {isNow ? <Text style={styles.nowTag}>AHORA</Text> : null}
           </View>
-          <Text style={[styles.meta, dim && { color: colors.textFaint }]} numberOfLines={1}>
-            {category?.name ?? 'Sin categoría'} · {a.start_time}–{a.end_time}
+          <Text style={[styles.meta, dim && { color: colors.textFaint }, noRoom && { color: colors.danger }]} numberOfLines={1}>
+            {noRoom ? 'No cabe aquí' : `${category?.name ?? 'Sin categoría'} · ${a.start_time}–${a.end_time}`}
             {a.kind === 'fixed' ? ' · fija' : ''}
             {a.origin === 'event' && !a.external_id ? ' · evento' : ''}
           </Text>
@@ -95,10 +117,10 @@ export function TimelineBlock({ activity: a, category, isNow, isPast, canCheck, 
 }
 
 /** Hueco calculado: «Tiempo libre», gris y con trazo discontinuo. */
-export function GapBlock({ gap, isNow }: { gap: Gap; isNow?: boolean }) {
+export function GapBlock({ gap, isNow, dim }: { gap: Gap; isNow?: boolean; dim?: boolean }) {
   const minutes = toMinutes(gap.end_time) - toMinutes(gap.start_time);
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, dim && { opacity: 0.35 }]}>
       <TimeColumn start={gap.start_time} end={gap.end_time} dim />
       <Rail color={colors.free} dashed />
       <View style={[styles.gap, isNow && { borderColor: colors.textMuted }]}>
@@ -129,6 +151,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingRight: spacing.md,
     overflow: 'hidden',
+  },
+  lifted: {
+    backgroundColor: colors.cardRaised,
+    borderColor: colors.accent,
+    shadowColor: '#000',
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
   accentBar: { width: 3, alignSelf: 'stretch', marginRight: spacing.md, borderRadius: 2, opacity: 0.9 },
   body: { flex: 1, gap: 3, marginRight: spacing.sm },

@@ -1,10 +1,10 @@
 // Vista de un día concreto (desde Semana o Planificar).
-// Pasado: solo lectura. Hoy: como la vista Hoy. Futuro: editar horarios y notas, sin marcar hecho.
+// Pasado: solo lectura (ayer aún se puede marcar como hecho). Hoy: como la vista Hoy. Futuro: editar horarios y notas, sin marcar hecho.
 
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Alert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +15,7 @@ import { ProgressCard } from '@/components/ProgressBar';
 import { Timeline } from '@/components/Timeline';
 import { errorMessage, repo, type DayActivity } from '@/data';
 import { progressOf } from '@/domain/progress';
-import { compareDates, formatLongDate } from '@/domain/time';
+import { addDays, compareDates, formatLongDate } from '@/domain/time';
 import { useCategories } from '@/hooks/useCategories';
 import { useNow } from '@/hooks/useNow';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
@@ -27,19 +27,24 @@ export default function DiaScreen() {
   const now = useNow();
   const isToday = date === now.date;
   const isPast = compareDates(date, now.date) < 0;
+  const isYesterday = date === addDays(now.date, -1);
+  const canCheck = isToday || isYesterday;
 
   const { categories, categoryOf } = useCategories();
   const q = useRepoQuery(() => repo.getDay(date), `dia:${date}`);
   const acts = q.data ?? [];
   const [target, setTarget] = useState<SheetTarget | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
-  async function act(fn: () => Promise<void>) {
+  async function act(fn: () => Promise<void>): Promise<boolean> {
     setError(null);
     try {
       await fn();
+      return true;
     } catch (e) {
       setError(errorMessage(e));
+      return false;
     }
   }
 
@@ -54,7 +59,7 @@ export default function DiaScreen() {
     );
   }
 
-  const status = isPast ? 'Solo lectura' : isToday ? 'Hoy' : 'Puedes ajustar horarios y añadir eventos';
+  const status = isYesterday ? 'Ayer · aún puedes marcar lo que hiciste' : isPast ? 'Solo lectura' : isToday ? 'Hoy' : 'Puedes ajustar horarios y añadir eventos';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -65,7 +70,7 @@ export default function DiaScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} scrollEnabled={Platform.OS === 'web' || !dragging}>
         <View>
           <Text style={styles.status}>{status}</Text>
           <Text style={styles.date}>{formatLongDate(date)}</Text>
@@ -83,9 +88,11 @@ export default function DiaScreen() {
               activities={acts}
               categoryOf={categoryOf}
               nowMinutes={isToday ? now.minutes : null}
-              canCheck={isToday}
+              canCheck={canCheck}
               onPress={(a: DayActivity) => setTarget({ mode: 'edit', activity: a })}
-              onToggle={isToday ? (a) => act(() => repo.toggleDone(a.id)) : undefined}
+              onToggle={canCheck ? (a) => act(() => repo.toggleDone(a.id)) : undefined}
+              onMove={isPast ? undefined : (a, before) => act(() => repo.moveActivity(a.id, before))}
+              onDragChange={setDragging}
             />
             {!isPast ? <TextButton title="Restaurar rutina de este día" onPress={restore} /> : null}
           </>
@@ -101,7 +108,7 @@ export default function DiaScreen() {
         </Pressable>
       ) : null}
 
-      <ActivitySheet target={target} categories={categories} canCheck={isToday} readOnly={isPast} onClose={() => setTarget(null)} />
+      <ActivitySheet target={target} categories={categories} canCheck={canCheck} readOnly={isPast} onClose={() => setTarget(null)} />
     </SafeAreaView>
   );
 }
