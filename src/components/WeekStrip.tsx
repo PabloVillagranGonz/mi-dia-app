@@ -1,5 +1,5 @@
 // Tira de la semana en Hoy: ✓ si se completó el día, anillo con lo hecho si quedó a medias,
-// luna si no tiene tareas, y hoy con el contorno naranja. Tocar un día lo abre.
+// contorno discontinuo si no tiene tareas, y hoy con el contorno naranja. Tocar un día lo abre.
 
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -15,7 +15,7 @@ const SIZE = 38;
 interface Props {
   days: { date: ISODate; progress: Progress }[];
   today: ISODate;
-  /** Aún sin datos: solo los números, para no enseñar lunas que no son. */
+  /** Aún sin datos: solo los números, para no dar por libre un día que no lo es. */
   loaded: boolean;
   onPress: (date: ISODate) => void;
 }
@@ -47,7 +47,7 @@ export function WeekStrip({ days, today, loaded, onPress }: Props) {
               </View>
             ) : free ? (
               <View style={[styles.circle, styles.free]}>
-                <Ionicons name="moon" size={14} color={colors.textFaint} />
+                <Text style={[styles.number, { color: colors.textFaint }]}>{Number(date.slice(8))}</Text>
               </View>
             ) : isPast ? (
               <ProgressRing ratio={p.ratio} size={SIZE} stroke={3}>
@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
   letter: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 12 },
   circle: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center' },
   today: { borderWidth: 2, borderColor: colors.accent },
-  free: { borderWidth: 1, borderColor: colors.border },
+  free: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.free },
   number: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
 });

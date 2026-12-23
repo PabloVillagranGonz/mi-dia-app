@@ -57,6 +57,20 @@ export function Segmented<T extends string>({
   );
 }
 
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <Switch
+      value={value}
+      onValueChange={onChange}
+      accessibilityLabel={label}
+      trackColor={{ true: colors.accent, false: colors.border }}
+      thumbColor="#FFFFFF"
+      // Solo react-native-web: sin esto el círculo activo sale verde azulado.
+      {...({ activeThumbColor: '#FFFFFF' } as object)}
+    />
+  );
+}
+
 export function SwitchRow({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <View style={styles.switchRow}>
@@ -64,14 +78,7 @@ export function SwitchRow({ label, hint, value, onChange }: { label: string; hin
         <Text style={styles.switchLabel}>{label}</Text>
         {hint ? <Text style={styles.switchHint}>{hint}</Text> : null}
       </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ true: colors.accent, false: colors.border }}
-        thumbColor="#FFFFFF"
-        // Solo react-native-web: sin esto el círculo activo sale verde azulado.
-        {...({ activeThumbColor: '#FFFFFF' } as object)}
-      />
+      <Toggle value={value} onChange={onChange} label={label} />
     </View>
   );
 }

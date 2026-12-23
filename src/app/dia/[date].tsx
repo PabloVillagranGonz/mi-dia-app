@@ -2,16 +2,16 @@
 // Pasado: solo lectura (ayer aún se puede marcar como hecho). Hoy: como la vista Hoy. Futuro: editar horarios y notas, sin marcar hecho.
 
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Alert } from '@/lib/alert';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActivitySheet, type SheetTarget } from '@/components/ActivitySheet';
 import { TextButton } from '@/components/form';
 import { ProgressCard } from '@/components/ProgressRing';
+import { PushScreen } from '@/components/PushScreen';
 import { Timeline } from '@/components/Timeline';
 import { errorMessage, repo, type DayActivity } from '@/data';
 import { progressOf } from '@/domain/progress';
@@ -62,14 +62,7 @@ export default function DiaScreen() {
   const status = isYesterday ? 'Ayer · aún puedes marcar lo que hiciste' : isPast ? 'Solo lectura' : isToday ? 'Hoy' : 'Puedes ajustar horarios y añadir eventos';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-          <Ionicons name="chevron-back" size={20} color={colors.text} />
-          <Text style={styles.backText}>Atrás</Text>
-        </Pressable>
-      </View>
-
+    <PushScreen>
       <ScrollView contentContainerStyle={styles.content} scrollEnabled={Platform.OS === 'web' || !dragging}>
         <View>
           <Text style={styles.status}>{status}</Text>
@@ -109,25 +102,11 @@ export default function DiaScreen() {
       ) : null}
 
       <ActivitySheet target={target} categories={categories} canCheck={canCheck} readOnly={isPast} onClose={() => setTarget(null)} />
-    </SafeAreaView>
+    </PushScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  topBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  back: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    alignSelf: 'flex-start',
-    backgroundColor: colors.card,
-    borderRadius: radius.pill,
-    paddingVertical: spacing.sm,
-    paddingLeft: spacing.sm,
-    paddingRight: spacing.lg,
-  },
-  backText: { color: colors.text, fontFamily: fonts.medium, fontSize: 15 },
   content: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
   status: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14 },
   date: { color: colors.text, fontFamily: fonts.display, fontSize: 27, letterSpacing: -0.5, lineHeight: 32 },

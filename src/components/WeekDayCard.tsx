@@ -8,8 +8,9 @@ import type { Category, DayActivity, ISODate } from '@/data';
 import type { Range } from '@/domain/intervals';
 import { progressOf } from '@/domain/progress';
 import { formatShortDate, toMinutes, weekdayName, weekdayOf } from '@/domain/time';
-import { dayDigest, isNight, placeIn } from '@/domain/weekSummary';
+import { dayDigest } from '@/domain/weekSummary';
 import { colors, fonts, radius, spacing } from '@/theme';
+import { DayBand } from './DayBand';
 
 const MAX_UPCOMING = 4;
 
@@ -52,25 +53,7 @@ export function WeekDayCard({ date, activities, categoryOf, window, isToday, isP
       </View>
 
       {!compact && activities.length ? (
-        <View style={styles.strip}>
-          {activities.map((a) => {
-            const at = isNight(a) ? null : placeIn(window, a);
-            if (!at) return null;
-            return (
-              <View
-                key={a.id}
-                style={[
-                  styles.segment,
-                  { left: `${at.left * 100}%`, width: `${at.width * 100}%` },
-                  // Las fijas, en gris: que destaque lo que cambia de un día a otro
-                  a.kind === 'fixed' && a.origin !== 'event'
-                    ? { backgroundColor: colors.free }
-                    : { backgroundColor: colorOf(a), opacity: a.done ? 0.35 : 1 },
-                ]}
-              />
-            );
-          })}
-        </View>
+        <DayBand activities={activities} window={window} categoryOf={categoryOf} />
       ) : null}
 
       {digest.events.map((a) => (
@@ -150,8 +133,6 @@ const styles = StyleSheet.create({
   dayCompact: { color: colors.textMuted, fontSize: 18 },
   date: { flex: 1, color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },
   count: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
-  strip: { height: 10, borderRadius: 5, backgroundColor: colors.cardRaised, overflow: 'hidden' },
-  segment: { position: 'absolute', top: 0, bottom: 0, borderRightWidth: 1, borderRightColor: colors.card },
   event: {
     flexDirection: 'row',
     alignItems: 'center',

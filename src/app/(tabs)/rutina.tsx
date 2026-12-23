@@ -7,17 +7,22 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryDot } from '@/components/CategoryChip';
+import { DayBand } from '@/components/DayBand';
 import { DragList } from '@/components/DragList';
 import { PrimaryButton, SecondaryButton } from '@/components/form';
 import { CopyDaySheet, TemplateSheet, type TemplateTarget } from '@/components/TemplateSheet';
 import { errorMessage, repo, type HHMM, type TemplateActivity, type Weekday } from '@/data';
 import { localNow } from '@/domain/clock';
-import { formatDuration, toMinutes, weekdayName, weekdayOf, weekdayShort } from '@/domain/time';
+import { DAY_MINUTES, formatDuration, fromMinutes, toMinutes, weekdayName, weekdayOf, weekdayShort } from '@/domain/time';
+import type { Gap } from '@/domain/timeline';
+import { awakeWindow, categoryHours } from '@/domain/weekSummary';
 import { useCategories } from '@/hooks/useCategories';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
+
+const taskCount = (n: number) => (n === 1 ? '1 tarea' : `${n} tareas`);
 
 export default function RutinaScreen() {
   const [weekday, setWeekday] = useState<Weekday>(() => weekdayOf(localNow().date));
@@ -34,6 +39,15 @@ export default function RutinaScreen() {
   const all = q.data ?? [];
   // Misma referencia mientras no lleguen datos nuevos: DragList la usa para saber si ya se guardó
   const ofDay = useMemo(() => (q.data ?? []).filter((t) => t.weekday === weekday), [q.data, weekday]);
+
+  const hours = categoryHours(ofDay);
+
+  /** Toca un hueco: actividad nueva ahí, de una hora como mucho. */
+  function fillGap(gap: Gap) {
+    const start = toMinutes(gap.start_time);
+    const end = Math.min(start + 60, toMinutes(gap.end_time)) % DAY_MINUTES;
+    setTarget({ mode: 'create', weekday, start: gap.start_time, end: fromMinutes(end) });
+  }
 
   async function move(t: TemplateActivity, before: HHMM | null): Promise<boolean> {
     setError(null);
@@ -67,109 +81,185 @@ export default function RutinaScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} scrollEnabled={Platform.OS === 'web' || !dragging}>
-        <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Rutina base</Text>
-            <Text style={styles.subtitle}>Mantén pulsada una tarea para moverla.</Text>
+      <View style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.content} scrollEnabled={Platform.OS === 'web' || !dragging}>
+          <View style={styles.header}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.kicker}>TU SEMANA TIPO</Text>
+              <Text style={styles.title}>Rutina</Text>
+            </View>
+            <Pressable onPress={() => router.push('/categorias')} style={styles.catBtn} hitSlop={8} accessibilityLabel="Categorías">
+              <Ionicons name="pricetags-outline" size={20} color={colors.text} />
+            </Pressable>
           </View>
-          <Pressable onPress={() => router.push('/categorias')} style={styles.catBtn} hitSlop={8}>
-            <Ionicons name="pricetags-outline" size={20} color={colors.text} />
-          </Pressable>
-        </View>
 
-        <View style={styles.tabs}>
-          {WEEKDAYS.map((w) => {
-            const active = w === weekday;
-            const count = all.filter((t) => t.weekday === w).length;
-            return (
-              <Pressable key={w} onPress={() => selectDay(w)} style={[styles.tab, active && styles.tabActive]}>
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>{weekdayShort(w)}</Text>
-                <View style={[styles.tabDot, { opacity: count ? 1 : 0 }, active && { backgroundColor: colors.text }]} />
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={styles.dayHeader}>
-          <Text style={styles.dayName}>{weekdayName(weekday)[0].toUpperCase() + weekdayName(weekday).slice(1)}</Text>
-          <Pressable onPress={() => setCopyFrom(weekday)} style={styles.copyBtn} disabled={!ofDay.length}>
-            <Ionicons name="copy-outline" size={16} color={ofDay.length ? colors.accent : colors.textFaint} />
-            <Text style={[styles.copyText, !ofDay.length && { color: colors.textFaint }]}>Copiar este día a…</Text>
-          </Pressable>
-        </View>
-
-        {(error && !unapplied) || q.error ? <Text style={styles.error}>{error ?? q.error}</Text> : null}
-
-        {ofDay.length === 0 && !q.loading ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>Día libre: sin actividades en la rutina.</Text>
+          <View style={styles.days}>
+            {WEEKDAYS.map((w) => {
+              const active = w === weekday;
+              const tasks = all.filter((t) => t.weekday === w && t.kind === 'task').length;
+              return (
+                <Pressable
+                  key={w}
+                  onPress={() => selectDay(w)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${weekdayName(w)}: ${tasks ? taskCount(tasks) : 'sin tareas'}`}
+                  style={({ pressed }) => [styles.day, pressed && { opacity: 0.6 }]}
+                >
+                  <Text style={[styles.dayLetter, active && { color: colors.accent }]}>{weekdayShort(w)}</Text>
+                  <View style={[styles.circle, !!q.data && !tasks && styles.circleFree, active && styles.circleOn]}>
+                    <Text style={[styles.dayCount, !tasks && !active && { color: colors.textFaint }]}>{q.data ? tasks || '–' : ''}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
-        ) : (
-          <View style={styles.list}>
-            <DragList
-              key={weekday}
-              activities={ofDay}
-              onMove={move}
-              onDragChange={setDragging}
-              renderGap={(gap, dim) => (
-                <View style={[styles.gap, dim && { opacity: 0.35 }]}>
-                  <Text style={styles.gapText}>
-                    {gap.start_time}–{gap.end_time} · Tiempo libre · {formatDuration(toMinutes(gap.end_time) - toMinutes(gap.start_time))}
-                  </Text>
-                </View>
-              )}
-              renderActivity={(t, { start_time, end_time, lifted, noRoom, pressProps }) => {
-                const cat = categoryOf(t.category_id);
-                return (
-                  <Pressable
-                    onPress={() => setTarget({ mode: 'edit', template: t })}
-                    {...pressProps}
-                    style={({ pressed }) => [
-                      styles.card,
-                      pressed && !lifted && { opacity: 0.85 },
-                      lifted && styles.lifted,
-                      noRoom && { borderColor: colors.danger },
-                    ]}
-                  >
-                    <View style={styles.times}>
-                      <Text style={styles.start}>{start_time}</Text>
-                      <Text style={styles.end}>{end_time}</Text>
-                    </View>
-                    <View style={[styles.bar, { backgroundColor: cat?.color ?? colors.textMuted }]} />
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={styles.cardTitle} numberOfLines={1}>
-                        {t.title}
+
+          <View style={styles.summary}>
+            <View style={styles.summaryHead}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.dayName}>{weekdayName(weekday)[0].toUpperCase() + weekdayName(weekday).slice(1)}</Text>
+                <Text style={styles.meta}>
+                  {hours.length
+                    ? `${taskCount(ofDay.filter((t) => t.kind === 'task').length)} · ${formatDuration(hours.reduce((n, h) => n + h.planned, 0))}`
+                    : 'Sin tareas'}
+                </Text>
+              </View>
+              {ofDay.length ? (
+                <Pressable
+                  onPress={() => setCopyFrom(weekday)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.copyBtn, pressed && { opacity: 0.7 }]}
+                >
+                  <Ionicons name="copy-outline" size={16} color={colors.text} />
+                  <Text style={styles.copyText}>Copiar a…</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {hours.length ? (
+              <>
+                <DayBand activities={ofDay} window={awakeWindow(all)} categoryOf={categoryOf} height={14} />
+                <View style={styles.legend}>
+                  {hours.map((h) => (
+                    <View key={h.category_id ?? 'none'} style={styles.legendItem}>
+                      <CategoryDot color={categoryOf(h.category_id)?.color ?? colors.textMuted} />
+                      <Text style={styles.meta}>
+                        {categoryOf(h.category_id)?.name ?? 'Sin categoría'} <Text style={styles.legendHours}>{formatDuration(h.planned)}</Text>
                       </Text>
-                      <View style={styles.metaRow}>
-                        <CategoryDot color={cat?.color ?? colors.textMuted} />
-                        {noRoom ? (
-                          <Text style={[styles.meta, { color: colors.danger }]}>No cabe aquí</Text>
-                        ) : (
-                          <>
-                            <Text style={styles.meta}>{cat?.name ?? 'Sin categoría'}</Text>
-                            <Text style={styles.meta}>· {t.kind === 'task' ? 'Tarea' : 'Fija'}</Text>
-                          </>
-                        )}
-                        {t.split_group_id ? <Ionicons name="moon-outline" size={12} color={colors.textMuted} /> : null}
-                      </View>
                     </View>
-                    {/* Lo normal es que avise: solo se marca la que no */}
-                    {!t.notify ? (
-                      <Ionicons name="notifications-off-outline" size={17} color={colors.textMuted} accessibilityLabel="Sin aviso" />
-                    ) : null}
-                    <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
-                  </Pressable>
-                );
-              }}
-            />
+                  ))}
+                </View>
+              </>
+            ) : null}
           </View>
-        )}
 
-        <View style={{ marginTop: spacing.sm }}>
-          <PrimaryButton title="+  Añadir actividad" onPress={() => setTarget({ mode: 'create', weekday })} />
-        </View>
-      </ScrollView>
+          {(error && !unapplied) || q.error ? <Text style={styles.error}>{error ?? q.error}</Text> : null}
+
+          {ofDay.length === 0 && !q.loading ? (
+            <Pressable
+              onPress={() => setTarget({ mode: 'create', weekday })}
+              style={({ pressed }) => [styles.empty, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="add" size={26} color={colors.accent} />
+              <Text style={styles.emptyTitle}>Día libre</Text>
+              <Text style={[styles.meta, { textAlign: 'center' }]}>Toca para añadir una actividad. Para repetir otro día, ábrelo y pulsa «Copiar a…».</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.list}>
+              <DragList
+                key={weekday}
+                activities={ofDay}
+                onMove={move}
+                onDragChange={setDragging}
+                renderGap={(gap, dim) => (
+                  <Pressable
+                    onPress={() => fillGap(gap)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Añadir actividad de ${gap.start_time} a ${gap.end_time}`}
+                    style={({ pressed }) => [styles.gap, (dim || pressed) && { opacity: 0.35 }]}
+                  >
+                    <Ionicons name="add" size={16} color={colors.textMuted} />
+                    <Text style={[styles.gapText, { flex: 1 }]}>
+                      Libre de {gap.start_time} a {gap.end_time}
+                    </Text>
+                    <Text style={styles.gapText}>{formatDuration(toMinutes(gap.end_time) - toMinutes(gap.start_time))}</Text>
+                  </Pressable>
+                )}
+                renderActivity={(t, { start_time, end_time, lifted, noRoom, pressProps }) => {
+                  const cat = categoryOf(t.category_id);
+                  // Las fijas son el marco del día: en pequeño, para que destaquen las tareas
+                  if (t.kind === 'fixed') {
+                    return (
+                      <Pressable
+                        onPress={() => setTarget({ mode: 'edit', template: t })}
+                        style={({ pressed }) => [styles.fixed, pressed && { opacity: 0.6 }]}
+                      >
+                        <Text style={styles.fixedTime}>{start_time}</Text>
+                        <View style={[styles.bar, { backgroundColor: colors.free }]} />
+                        <Text style={styles.fixedTitle} numberOfLines={1}>
+                          {t.title}
+                        </Text>
+                        {t.split_group_id ? <Ionicons name="moon-outline" size={13} color={colors.textFaint} /> : null}
+                        <Text style={styles.fixedTime}>hasta {end_time}</Text>
+                      </Pressable>
+                    );
+                  }
+                  return (
+                    <Pressable
+                      onPress={() => setTarget({ mode: 'edit', template: t })}
+                      {...pressProps}
+                      style={({ pressed }) => [
+                        styles.card,
+                        pressed && !lifted && { opacity: 0.85 },
+                        lifted && styles.lifted,
+                        noRoom && { borderColor: colors.danger },
+                      ]}
+                    >
+                      <View style={styles.times}>
+                        <Text style={styles.start}>{start_time}</Text>
+                        <Text style={styles.end}>{end_time}</Text>
+                      </View>
+                      <View style={[styles.bar, { backgroundColor: cat?.color ?? colors.textMuted }]} />
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text style={styles.cardTitle} numberOfLines={1}>
+                          {t.title}
+                        </Text>
+                        <View style={styles.metaRow}>
+                          <CategoryDot color={cat?.color ?? colors.textMuted} />
+                          {noRoom ? (
+                            <Text style={[styles.meta, { color: colors.danger }]}>No cabe aquí</Text>
+                          ) : (
+                            <Text style={styles.meta}>
+                              {cat?.name ?? 'Sin categoría'} · {formatDuration(toMinutes(end_time) - toMinutes(start_time))}
+                            </Text>
+                          )}
+                          {t.split_group_id ? <Ionicons name="moon-outline" size={12} color={colors.textMuted} /> : null}
+                        </View>
+                      </View>
+                      {/* Lo normal es que avise: solo se marca la que no */}
+                      {!t.notify ? (
+                        <Ionicons name="notifications-off-outline" size={17} color={colors.textMuted} accessibilityLabel="Sin aviso" />
+                      ) : null}
+                      <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+                    </Pressable>
+                  );
+                }}
+              />
+            </View>
+          )}
+
+          {hours.length ? <Text style={styles.tip}>Mantén pulsada una tarea para moverla</Text> : null}
+        </ScrollView>
+
+        <Pressable
+          onPress={() => setTarget({ mode: 'create', weekday })}
+          accessibilityRole="button"
+          accessibilityLabel="Añadir actividad"
+          style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]}
+        >
+          <Ionicons name="add" size={30} color={colors.text} />
+        </Pressable>
+      </View>
 
       {unapplied ? (
         <View style={styles.notice}>
@@ -193,21 +283,34 @@ export default function RutinaScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.sm },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginBottom: spacing.sm },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.5, lineHeight: 36 },
-  subtitle: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14 },
+  content: { padding: spacing.lg, paddingBottom: 104, gap: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  kicker: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.6 },
+  title: { color: colors.text, fontFamily: fonts.bold, fontSize: 30, lineHeight: 38, letterSpacing: -0.8 },
   catBtn: { backgroundColor: colors.card, borderRadius: radius.pill, padding: spacing.md },
-  tabs: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.pill, padding: 4 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.pill, gap: 2 },
-  tabActive: { backgroundColor: colors.accent },
-  tabText: { color: colors.textMuted, fontFamily: fonts.display, fontSize: 15 },
-  tabTextActive: { color: colors.text },
-  tabDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.accent },
-  dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md },
-  dayName: { color: colors.text, fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.5 },
-  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  copyText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 14 },
+  days: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: spacing.xs },
+  day: { alignItems: 'center', gap: 6, minWidth: 44 },
+  dayLetter: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 12 },
+  circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  circleFree: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.free },
+  circleOn: { backgroundColor: colors.accent, borderWidth: 0 },
+  dayCount: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
+  summary: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md, marginBottom: spacing.sm },
+  summaryHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  dayName: { color: colors.text, fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, letterSpacing: -0.6 },
+  copyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.cardRaised,
+    borderRadius: radius.pill,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  copyText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: 6 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendHours: { color: colors.text, fontFamily: fonts.semibold },
   error: { color: colors.danger, fontFamily: fonts.medium, fontSize: 14 },
   empty: {
     borderWidth: 1.5,
@@ -216,8 +319,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.xl,
     alignItems: 'center',
+    gap: spacing.xs,
   },
-  emptyText: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14 },
+  emptyTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 18 },
   notice: {
     gap: spacing.sm,
     margin: spacing.md,
@@ -258,14 +362,36 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   meta: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },
+  fixed: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, minHeight: 36, marginBottom: spacing.sm },
+  fixedTime: { minWidth: 48, color: colors.textFaint, fontFamily: fonts.medium, fontSize: 13, textAlign: 'center' },
+  fixedTitle: { flex: 1, color: colors.textMuted, fontFamily: fonts.medium, fontSize: 14 },
   gap: {
-    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.free,
     borderRadius: radius.md,
-    paddingVertical: spacing.sm,
+    minHeight: 40,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
   },
-  gapText: { color: colors.textFaint, fontFamily: fonts.regular, fontSize: 13 },
+  gapText: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },
+  tip: { color: colors.textFaint, fontFamily: fonts.regular, fontSize: 13, textAlign: 'center', marginTop: spacing.md },
+  fab: {
+    position: 'absolute',
+    right: spacing.xl,
+    bottom: spacing.xl,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
 });

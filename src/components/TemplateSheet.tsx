@@ -16,7 +16,7 @@ import { Sheet } from './Sheet';
 
 const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
-export type TemplateTarget = { mode: 'edit'; template: TemplateActivity } | { mode: 'create'; weekday: Weekday };
+export type TemplateTarget = { mode: 'edit'; template: TemplateActivity } | { mode: 'create'; weekday: Weekday; start?: HHMM; end?: HHMM };
 
 /** Tras guardar la rutina: «¿Aplicar también a los días que quedan de esta semana?» (spec §2). */
 export function askApplyToWeek(onAnswered?: () => void) {
@@ -71,8 +71,8 @@ export function TemplateSheet({
       setNotify(t.notify);
     } else {
       setTitle('');
-      setStart('16:00');
-      setEnd('18:00');
+      setStart(target.start ?? '16:00');
+      setEnd(target.end ?? '18:00');
       setCategoryId(categories[0]?.id ?? null);
       setKind('task');
       setNotify(true);

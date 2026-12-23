@@ -11,9 +11,10 @@ import { errorMessage, google, repo, type GoogleCalendar } from '@/data';
 import type { GoogleStatus } from '@/data/google';
 import { useCategories } from '@/hooks/useCategories';
 import { Alert } from '@/lib/alert';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 import { CategoryPicker } from './CategoryChip';
 import { ErrorText, SwitchRow } from './form';
+import { SettingsRow } from './SettingsRow';
 
 export function GoogleCalendarSettings() {
   const params = useLocalSearchParams<{ google?: string; reason?: string }>();
@@ -21,6 +22,8 @@ export function GoogleCalendarSettings() {
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
+  // Al volver de Google se abre sola, para ver cómo ha ido
+  const [open, setOpen] = useState(() => !!params.google);
   // Vuelta desde Google (?google=ok | error&reason=…): el mensaje sale del primer render
   const [msg, setMsg] = useState<string | null>(() => (params.google === 'ok' ? 'Conectado. Trayendo tus eventos…' : null));
   const [error, setError] = useState<string | null>(() =>
@@ -124,10 +127,18 @@ export function GoogleCalendarSettings() {
   const visible = status.calendars.filter((c) => !c.hidden || c.enabled);
   const hiddenCals = status.calendars.filter((c) => c.hidden && !c.enabled);
 
+  const active = status.calendars.filter((c) => c.enabled).length;
+
   return (
-    <>
-      <Text style={styles.section}>GOOGLE CALENDAR</Text>
-      <View style={styles.card}>
+    <SettingsRow
+      icon="logo-google"
+      tint="#4F8CFF"
+      title="Google Calendar"
+      value={!status.connected ? 'Sin conectar' : active === 1 ? '1 calendario activo' : `${active} calendarios activos`}
+      open={open}
+      onPress={() => setOpen((v) => !v)}
+    >
+      <View style={styles.body}>
         {!status.connected ? (
           <>
             <Text style={styles.hint}>
@@ -208,18 +219,12 @@ export function GoogleCalendarSettings() {
         {msg ? <Text style={styles.hint}>{msg}</Text> : null}
         <ErrorText>{error}</ErrorText>
       </View>
-    </>
+    </SettingsRow>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 12, letterSpacing: 0.8, marginTop: spacing.lg },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.sm,
-  },
+  body: { gap: spacing.sm },
   hint: { color: colors.textFaint, fontFamily: fonts.regular, fontSize: 12 },
   btn: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm, paddingVertical: spacing.xs },
   btnText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 15 },

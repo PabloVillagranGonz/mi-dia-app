@@ -1,6 +1,7 @@
 // Ajustes (spec §5): recordatorio dominical, notificaciones, Google Calendar, categorías y cerrar sesión.
 
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,13 +9,16 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Alert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ErrorText, Label, SwitchRow, TimeField } from '@/components/form';
+import { CategoryDot } from '@/components/CategoryChip';
+import { DangerButton, ErrorText, TimeField, Toggle } from '@/components/form';
 import { auth, errorMessage, repo, usingMockData, type Weekday } from '@/data';
-import { weekdayShort } from '@/domain/time';
+import { weekdayName, weekdayShort } from '@/domain/time';
+import { useCategories } from '@/hooks/useCategories';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { useMyFlags } from '@/hooks/useMyFlags';
 import { useSession } from '@/hooks/useSession';
 import { GoogleCalendarSettings } from '@/components/GoogleCalendarSettings';
+import { SettingsGroup, SettingsRow } from '@/components/SettingsRow';
 import { WebPushSettings } from '@/components/WebPushSettings';
 import { notificationsSupported, scheduledCount, sendTest } from '@/notifications';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -27,6 +31,8 @@ export default function AjustesScreen() {
   const q = useRepoQuery(() => repo.getSettings(), 'settings');
   const s = q.data;
   const [error, setError] = useState<string | null>(null);
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const { categories } = useCategories();
   const [testMsg, setTestMsg] = useState<string | null>(null);
 
   async function test() {
@@ -60,78 +66,109 @@ export default function AjustesScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Ajustes</Text>
-        {usingMockData ? <Text style={styles.mock}>Usando datos de prueba (no hay .env.local).</Text> : null}
-        {flags.is_demo ? (
-          <View style={[styles.card, styles.demo]}>
-            <Ionicons name="sparkles-outline" size={18} color={colors.accent} />
-            <Text style={styles.demoText}>
-              Cuenta de demostración: prueba lo que quieras. Los datos vuelven a los de ejemplo cada noche.
+
+        <View style={styles.profile}>
+          <LinearGradient colors={colors.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
+            <Text style={styles.initial}>{(session?.email ?? '·')[0].toUpperCase()}</Text>
+          </LinearGradient>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.email} numberOfLines={1}>
+              {session?.email ?? '—'}
+            </Text>
+            <Text style={styles.hint}>
+              {usingMockData
+                ? 'Sin .env.local: nada se guarda.'
+                : flags.is_demo
+                  ? 'Demo: prueba lo que quieras, se restablece cada noche.'
+                  : 'Sesión iniciada'}
             </Text>
           </View>
-        ) : null}
+        </View>
         <ErrorText>{error ?? q.error}</ErrorText>
 
-        <Text style={styles.section}>NOTIFICACIONES</Text>
-        <View style={styles.card}>
-          <SwitchRow
-            label="Notificaciones"
-            hint="Aviso al empezar cada actividad (las que tengan Aviso) y recordatorio de planificación"
-            value={s?.notifications_enabled ?? true}
-            onChange={(v) => update({ notifications_enabled: v })}
-          />
-          {notificationsSupported ? (
-            <Pressable onPress={test} style={styles.testBtn}>
-              <Ionicons name="notifications-outline" size={18} color={colors.accent} />
-              <Text style={styles.testText}>Enviar notificación de prueba</Text>
-            </Pressable>
-          ) : flags.is_demo ? (
-            <Text style={[styles.hint, { marginTop: spacing.md }]}>Los avisos al móvil no están disponibles en la demo.</Text>
-          ) : (
-            <WebPushSettings />
-          )}
-          {testMsg ? <Text style={styles.hint}>{testMsg}</Text> : null}
-        </View>
-
-        <Text style={styles.section}>RECORDATORIO DE PLANIFICACIÓN</Text>
-        <View style={[styles.card, { gap: spacing.md }]}>
-          <View>
-            <Label>Día</Label>
+        <SettingsGroup title="Avisos">
+          <SettingsRow
+            first
+            icon="notifications"
+            tint={colors.accent}
+            title="Notificaciones"
+            value="Al empezar cada actividad"
+            right={
+              <Toggle
+                label="Notificaciones"
+                value={s?.notifications_enabled ?? true}
+                onChange={(v) => update({ notifications_enabled: v })}
+              />
+            }
+          >
+            <View>
+              {notificationsSupported ? (
+                <Pressable onPress={test} style={styles.testBtn}>
+                  <Ionicons name="paper-plane-outline" size={18} color={colors.accent} />
+                  <Text style={styles.testText}>Enviar notificación de prueba</Text>
+                </Pressable>
+              ) : flags.is_demo ? (
+                <Text style={styles.hint}>Los avisos al móvil no están disponibles en la demo.</Text>
+              ) : (
+                <WebPushSettings />
+              )}
+              {testMsg ? <Text style={styles.hint}>{testMsg}</Text> : null}
+            </View>
+          </SettingsRow>
+          <SettingsRow
+            icon="alarm"
+            tint="#F5B544"
+            title="Planificar la semana"
+            value={s ? `Te lo recuerda el ${weekdayName(s.planning_reminder_weekday)} a las ${s.planning_reminder_time}` : undefined}
+            open={reminderOpen}
+            onPress={() => setReminderOpen((v) => !v)}
+          >
             <View style={styles.days}>
               {WEEKDAYS.map((w) => {
                 const on = s?.planning_reminder_weekday === w;
                 return (
-                  <Pressable key={w} onPress={() => update({ planning_reminder_weekday: w })} style={[styles.day, on && styles.dayOn]}>
+                  <Pressable
+                    key={w}
+                    onPress={() => update({ planning_reminder_weekday: w })}
+                    accessibilityRole="button"
+                    accessibilityLabel={weekdayName(w)}
+                    accessibilityState={{ selected: on }}
+                    style={[styles.day, on && styles.dayOn]}
+                  >
                     <Text style={[styles.dayText, on && { color: colors.text }]}>{weekdayShort(w)}</Text>
                   </Pressable>
                 );
               })}
             </View>
+            {s ? (
+              <TimeField label="Hora" value={s.planning_reminder_time} onChange={(t) => update({ planning_reminder_time: t })} />
+            ) : null}
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup title="Tu planificación">
+          <SettingsRow
+            first
+            icon="pricetags"
+            tint="#B07CFF"
+            title="Categorías"
+            onPress={() => router.push('/categorias')}
+            right={
+              <View style={styles.dots}>
+                {categories.slice(0, 6).map((c) => (
+                  <CategoryDot key={c.id} color={c.color} size={10} />
+                ))}
+              </View>
+            }
+          />
+          {!flags.is_demo ? <GoogleCalendarSettings /> : null}
+        </SettingsGroup>
+
+        {!usingMockData ? (
+          <View style={{ marginTop: spacing.xl }}>
+            <DangerButton title="Cerrar sesión" icon="log-out-outline" onPress={logout} />
           </View>
-          {s ? (
-            <TimeField label="Hora" value={s.planning_reminder_time} onChange={(t) => update({ planning_reminder_time: t })} />
-          ) : null}
-          <Text style={styles.hint}>«Planifica tu semana». Al tocarlo se abre el asistente.</Text>
-        </View>
-
-        {!flags.is_demo ? <GoogleCalendarSettings /> : null}
-
-        <Text style={styles.section}>RUTINA</Text>
-        <Pressable style={[styles.card, styles.link]} onPress={() => router.push('/categorias')}>
-          <Ionicons name="pricetags-outline" size={20} color={colors.textMuted} />
-          <Text style={styles.linkText}>Categorías</Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
-        </Pressable>
-
-        <Text style={styles.section}>CUENTA</Text>
-        <View style={styles.card}>
-          <Text style={styles.email}>{session?.email ?? '—'}</Text>
-          {!usingMockData ? (
-            <Pressable onPress={logout} style={styles.logout}>
-              <Ionicons name="log-out-outline" size={18} color={colors.danger} />
-              <Text style={styles.logoutText}>Cerrar sesión</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -141,13 +178,17 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.sm },
   title: { color: colors.text, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.5, lineHeight: 36 },
-  mock: { color: colors.accent, fontFamily: fonts.medium, fontSize: 13 },
-  section: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 12, letterSpacing: 0.8, marginTop: spacing.lg },
-  card: {
+  profile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
+    marginTop: spacing.sm,
   },
+  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  initial: { color: colors.text, fontFamily: fonts.bold, fontSize: 22 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
   day: {
     width: 38,
@@ -159,14 +200,9 @@ const styles = StyleSheet.create({
   },
   dayOn: { backgroundColor: colors.accent },
   dayText: { color: colors.textMuted, fontFamily: fonts.display, fontSize: 14 },
-  hint: { color: colors.textFaint, fontFamily: fonts.regular, fontSize: 12 },
-  testBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, paddingVertical: spacing.xs },
+  dots: { flexDirection: 'row', gap: 5 },
+  hint: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },
+  testBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
   testText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 15 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  linkText: { flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 16 },
-  email: { color: colors.text, fontFamily: fonts.medium, fontSize: 15 },
-  logout: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
-  logoutText: { color: colors.danger, fontFamily: fonts.semibold, fontSize: 15 },
-  demo: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.accentSoft },
-  demoText: { flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 13 },
+  email: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16 },
 });

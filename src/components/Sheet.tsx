@@ -1,9 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useLayoutEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { motionMs, NATIVE_DRIVER } from '@/lib/motion';
 import { colors, fonts, radius, spacing } from '@/theme';
+
+/** Mientras la hoja se cierra conserva lo último que enseñaba (al cerrar, su contenido ya se ha vaciado). */
+const Frozen = memo(
+  function Frozen({ children }: { active: boolean; children: ReactNode }) {
+    return children;
+  },
+  (_prev, next) => !next.active,
+);
 
 /** Hoja inferior genérica (captura 02-editar-actividad). */
 export function Sheet({
@@ -23,25 +32,38 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   // En la web el Modal se pinta fuera de #root, así que el margen del indicador de inicio se pone aquí con CSS.
   const bottom = Platform.OS === 'web' ? (`calc(env(safe-area-inset-bottom) + ${spacing.lg}px)` as unknown as number) : insets.bottom + spacing.lg;
+  // El fondo aparece fundido y solo se desliza la hoja: 0 = en su sitio, 1 = abajo
+  const [down] = useState(() => new Animated.Value(1));
+  useLayoutEffect(() => {
+    Animated.timing(down, {
+      toValue: visible ? 0 : 1,
+      duration: motionMs(visible ? 300 : 220),
+      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [visible, down]);
+  const translateY = down.interpolate({ inputRange: [0, 1], outputRange: [0, 420] });
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.wrap} pointerEvents="box-none">
-        <View style={[styles.sheet, { paddingBottom: bottom }]}>
-          <View style={styles.handle} />
-          <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
-            <View style={styles.headerActions}>
-              {headerAction}
-              <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Cerrar">
-                <Ionicons name="close" size={24} color={colors.textMuted} />
-              </Pressable>
+        <Animated.View style={[styles.sheet, { paddingBottom: bottom, transform: [{ translateY }] }]}>
+          <Frozen active={visible}>
+            <View style={styles.handle} />
+            <View style={styles.header}>
+              <Text style={styles.title}>{title}</Text>
+              <View style={styles.headerActions}>
+                {headerAction}
+                <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Cerrar">
+                  <Ionicons name="close" size={24} color={colors.textMuted} />
+                </Pressable>
+              </View>
             </View>
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-            {children}
-          </ScrollView>
-        </View>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+              {children}
+            </ScrollView>
+          </Frozen>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );

@@ -6,18 +6,21 @@ import { DAY_MINUTES, toMinutes } from './time';
 
 type Act = Pick<DayActivity, 'start_time' | 'end_time' | 'title' | 'kind' | 'origin' | 'done' | 'category_id' | 'split_group_id'>;
 
+/** Lo mínimo para situarla en el día. La rutina base no tiene `origin`. */
+type Timed = Pick<Act, 'start_time' | 'end_time' | 'kind' | 'split_group_id'> & Partial<Pick<Act, 'origin'>>;
+
 /** Antes de esta hora aún es de noche: ni dormir ni un bolo que acaba tarde abren el día. */
 const DAWN = 5 * 60;
 const DEFAULT_WINDOW: Range = { start: 8 * 60, end: DAY_MINUTES };
 
 /** Dormir: fija que empieza de madrugada, o la mitad que llega a medianoche. Un evento nunca lo es. */
-export function isNight(a: Pick<Act, 'start_time' | 'end_time' | 'kind' | 'origin' | 'split_group_id'>): boolean {
+export function isNight(a: Timed): boolean {
   if (a.kind !== 'fixed' || a.origin === 'event') return false;
   return toMinutes(a.start_time) < DAWN || (a.end_time === '24:00' && !!a.split_group_id);
 }
 
 /** Franja común a toda la semana, en horas enteras: de lo primero que se hace al levantarse a lo último. */
-export function awakeWindow(acts: readonly Act[]): Range {
+export function awakeWindow(acts: readonly Timed[]): Range {
   const awake = acts.filter((a) => !isNight(a) && toMinutes(a.start_time) >= DAWN);
   if (!awake.length) return DEFAULT_WINDOW;
   const start = Math.min(...awake.map((a) => toMinutes(a.start_time)));
@@ -63,7 +66,7 @@ export interface CategoryHours {
 }
 
 /** Minutos de tareas por categoría (las fijas no cuentan, como en el progreso), de más a menos. */
-export function categoryHours(acts: readonly Act[]): CategoryHours[] {
+export function categoryHours(acts: readonly (Timed & Pick<Act, 'category_id'> & Partial<Pick<Act, 'done'>>)[]): CategoryHours[] {
   const map = new Map<string | null, CategoryHours>();
   for (const a of acts) {
     if (a.kind !== 'task') continue;
