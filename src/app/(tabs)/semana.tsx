@@ -17,11 +17,11 @@ import { Alert } from '@/lib/alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DangerButton, PrimaryButton, SecondaryButton } from '@/components/form';
-import { ProgressCard } from '@/components/ProgressBar';
 import { WeekDayCard } from '@/components/WeekDayCard';
+import { CategoryHoursCard, WeekSummary } from '@/components/WeekSummary';
 import { errorMessage, repo, type DayActivity, type ISODate, type Week } from '@/data';
-import { progressOf } from '@/domain/progress';
 import { addDays, compareDates, formatShortDate, weekDates, weekStartOf } from '@/domain/time';
+import { awakeWindow } from '@/domain/weekSummary';
 import { useCategories } from '@/hooks/useCategories';
 import { useNow } from '@/hooks/useNow';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -103,7 +103,7 @@ function Stagger({ index, animKey, children }: { index: number; animKey: string;
 }
 
 export default function SemanaScreen() {
-  const { date: today } = useNow();
+  const { date: today, minutes } = useNow();
   const currentWeek = weekStartOf(today);
   const [weekStart, setWeekStart] = useState(currentWeek);
   const weekEnd = addDays(weekStart, 6);
@@ -152,6 +152,8 @@ export default function SemanaScreen() {
   const nextWeek = addDays(currentWeek, 7);
   const acts = data?.acts ?? [];
   const planned = !!data?.week;
+  const window = awakeWindow(acts);
+  const openDay = (date: ISODate) => router.push({ pathname: '/dia/[date]', params: { date } });
   const label = isCurrent ? 'Esta semana' : weekStart === nextWeek ? 'Semana que viene' : isPastWeek ? 'Semana pasada' : 'Semana';
 
   function confirmDelete() {
@@ -190,7 +192,7 @@ export default function SemanaScreen() {
           </Pressable>
         </View>
 
-        <Animated.View style={{ gap: spacing.md, opacity: fade, transform: [{ translateX: slide }] }}>
+        <Animated.View style={{ gap: spacing.sm, opacity: fade, transform: [{ translateX: slide }] }}>
           {isPastWeek ? <Text style={styles.readonly}>Solo lectura</Text> : null}
 
           {!data && !error ? (
@@ -218,7 +220,7 @@ export default function SemanaScreen() {
           ) : (
             <>
               <Stagger index={0} animKey={weekStart}>
-                <ProgressCard progress={progressOf(acts)} />
+                <WeekSummary weekStart={weekStart} today={today} activities={acts} onPressDay={openDay} />
               </Stagger>
               {weekDates(weekStart).map((date, i) => (
                 <Stagger key={date} index={i + 1} animKey={weekStart}>
@@ -228,12 +230,17 @@ export default function SemanaScreen() {
                     categoryOf={categoryOf}
                     isToday={date === today}
                     isPast={compareDates(date, today) < 0}
-                    onPress={() => router.push({ pathname: '/dia/[date]', params: { date } })}
+                    window={window}
+                    nowMinutes={date === today ? minutes : null}
+                    onPress={() => openDay(date)}
                   />
                 </Stagger>
               ))}
+              <Stagger index={8} animKey={weekStart}>
+                <CategoryHoursCard activities={acts} categoryOf={categoryOf} />
+              </Stagger>
               {isFuture ? (
-                <Stagger index={8} animKey={weekStart}>
+                <Stagger index={9} animKey={weekStart}>
                   <View style={styles.futureActions}>
                     <SecondaryButton
                       title="Volver a planificar"

@@ -13,6 +13,7 @@ import { WeekDayCard } from '@/components/WeekDayCard';
 import { errorMessage, repo } from '@/data';
 import { localNow } from '@/domain/clock';
 import { addDays, compareDates, formatShortDate, weekDates, weekStartOf } from '@/domain/time';
+import { awakeWindow } from '@/domain/weekSummary';
 import { useCategories } from '@/hooks/useCategories';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -130,6 +131,7 @@ export default function PlanificarScreen() {
                   date={date}
                   activities={(acts.data ?? []).filter((a) => a.date === date)}
                   categoryOf={categoryOf}
+                  window={awakeWindow(acts.data ?? [])}
                   isToday={date === today}
                   isPast={compareDates(date, today) < 0}
                   onPress={() => router.push({ pathname: '/dia/[date]', params: { date } })}

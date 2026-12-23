@@ -198,7 +198,7 @@ Barra inferior: **Hoy · Semana · Rutina · Ajustes**
 |---|---|
 | **Login** | Email + contraseña. Solo la primera vez. |
 | **Hoy** (principal) | Cabecera con fecha y barra de progreso. Tarjeta grande «AHORA» (actividad, hora de fin, tiempo restante) y «Siguiente». Línea de tiempo vertical del día con los bloques coloreados por categoría y los huecos en gris. Tocar un bloque abre una hoja inferior con: marcar hecho, nota y editar horario de hoy. Botón «+» para añadir evento o actividad. |
-| **Semana** | 7 columnas o tarjetas (L–D) con los bloques del día en miniatura, progreso por día y de la semana, flechas para semana anterior/siguiente (las pasadas en solo lectura). Botón «Planificar semana siguiente». |
+| **Semana** | Resumen con el progreso y una columna por día (tocarla abre el día). Una fila por día: pasados y libres en una línea con su resultado; los que vienen, con la franja de horas despierto (sin dormir, fijas en gris), los eventos con nombre y hora y las tareas por su nombre; hoy, con lo que queda. Horas hechas y previstas por categoría (solo tareas). Flechas para semana anterior/siguiente (las pasadas en solo lectura, salvo ayer). Botón «Planificar semana siguiente». Lógica: `src/domain/weekSummary.ts`. |
 | **Planificar** (asistente) | 1) Elegir origen: rutina base / copiar la semana actual. 2) Revisar día a día y añadir eventos (ensayos, bolos, citas) y ajustes. 3) Confirmar. |
 | **Rutina** | Pestañas L M X J V S D. Lista de actividades del día con hora, categoría, tipo (tarea/fija) y aviso. Crear / editar / borrar y arrastrar tareas (4.6). Acción «Copiar este día a…» (selector de días). Acceso a la gestión de categorías. |
 | **Categorías** | Lista editable: nombre, color (paleta) y orden. Crear nuevas. |
