@@ -49,7 +49,7 @@ export default function CategoriasScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
+          <Ionicons name="chevron-back" size={20} color={colors.text} />
           <Text style={styles.backText}>Atrás</Text>
         </Pressable>
       </View>
@@ -169,11 +169,21 @@ function CategorySheet({ target, nextOrder, onClose }: { target: Target | null; 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  topBar: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
-  backText: { color: colors.text, fontFamily: fonts.medium, fontSize: 16 },
+  topBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  back: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.card,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.lg,
+  },
+  backText: { color: colors.text, fontFamily: fonts.medium, fontSize: 15 },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.sm },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 36, lineHeight: 40 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.5, lineHeight: 36 },
   subtitle: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14, marginBottom: spacing.sm },
   row: {
     flexDirection: 'row',
@@ -181,8 +191,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     backgroundColor: colors.card,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.lg,
   },
   name: { flex: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: 16 },

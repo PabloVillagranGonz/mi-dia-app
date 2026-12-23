@@ -213,12 +213,10 @@ export function GoogleCalendarSettings() {
 }
 
 const styles = StyleSheet.create({
-  section: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 13, letterSpacing: 2, marginTop: spacing.lg },
+  section: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 12, letterSpacing: 0.8, marginTop: spacing.lg },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.sm,
   },

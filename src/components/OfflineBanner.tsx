@@ -25,8 +25,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     backgroundColor: colors.cardRaised,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
   },
   text: { flex: 1, color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },

@@ -88,20 +88,20 @@ export function PrimaryButton({ title, onPress, disabled }: { title: string; onP
   );
 }
 
-/** Botón de acción peligrosa: contorno rojo a todo el ancho. */
+/** Botón de acción peligrosa: rojo suave a todo el ancho. */
 export function DangerButton({ title, icon, onPress }: { title: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.danger, pressed && { backgroundColor: 'rgba(229,83,75,0.12)' }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.danger, pressed && { opacity: 0.75 }]}>
       {icon ? <Ionicons name={icon} size={18} color={colors.danger} /> : null}
       <Text style={styles.dangerText}>{title}</Text>
     </Pressable>
   );
 }
 
-/** Botón secundario: contorno gris a todo el ancho. */
+/** Botón secundario: gris a todo el ancho. */
 export function SecondaryButton({ title, icon, onPress }: { title: string; icon?: keyof typeof Ionicons.glyphMap; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: colors.cardRaised }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.75 }]}>
       {icon ? <Ionicons name={icon} size={18} color={colors.text} /> : null}
       <Text style={styles.secondaryText}>{title}</Text>
     </Pressable>
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  timeText: { color: colors.text, fontFamily: fonts.displaySemi, fontSize: 20 },
+  timeText: { color: colors.text, fontFamily: fonts.displaySemi, fontSize: 17 },
   segmented: { flexDirection: 'row', backgroundColor: colors.cardRaised, borderRadius: radius.pill, padding: 4 },
   segment: { flex: 1, paddingVertical: 10, borderRadius: radius.pill, alignItems: 'center' },
   segmentActive: { backgroundColor: colors.accent },
@@ -148,16 +148,15 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
   switchLabel: { color: colors.text, fontFamily: fonts.medium, fontSize: 15 },
   switchHint: { color: colors.textFaint, fontFamily: fonts.regular, fontSize: 12, marginTop: 2 },
-  primary: { backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 16, alignItems: 'center' },
+  primary: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingVertical: 16, alignItems: 'center' },
   primaryText: { color: colors.text, fontFamily: fonts.bold, fontSize: 16 },
   danger: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: 1.5,
-    borderColor: colors.danger,
-    borderRadius: radius.md,
+    backgroundColor: 'rgba(229,83,75,0.12)',
+    borderRadius: radius.pill,
     paddingVertical: 15,
   },
   dangerText: { color: colors.danger, fontFamily: fonts.bold, fontSize: 16 },
@@ -166,9 +165,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    backgroundColor: colors.cardRaised,
+    borderRadius: radius.pill,
     paddingVertical: 15,
   },
   secondaryText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16 },

@@ -18,11 +18,9 @@ interface Props {
   onMove?: (a: DayActivity, before: HHMM | null) => Promise<boolean>;
   /** Para bloquear el desplazamiento de la pantalla mientras se arrastra (nativo). */
   onDragChange?: (dragging: boolean) => void;
-  /** Se llama con la posición del bloque actual (para desplazar la vista). */
-  onNowLayout?: (y: number) => void;
 }
 
-export function Timeline({ activities, categoryOf, nowMinutes, canCheck, onPress, onToggle, onMove, onDragChange, onNowLayout }: Props) {
+export function Timeline({ activities, categoryOf, nowMinutes, canCheck, onPress, onToggle, onMove, onDragChange }: Props) {
   const isNow = (s: Slot) => nowMinutes != null && toMinutes(s.start_time) <= nowMinutes && nowMinutes < toMinutes(s.end_time);
 
   return (
@@ -30,9 +28,6 @@ export function Timeline({ activities, categoryOf, nowMinutes, canCheck, onPress
       activities={activities}
       onMove={onMove}
       onDragChange={onDragChange}
-      onRowLayout={(item, y) => {
-        if (isNow(item.kind === 'gap' ? item : item.activity)) onNowLayout?.(y);
-      }}
       renderGap={(gap, dim) => <GapBlock gap={gap} isNow={isNow(gap)} dim={dim} />}
       renderActivity={(a, { start_time, end_time, lifted, noRoom, pressProps }) => (
         <TimelineBlock

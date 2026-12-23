@@ -236,11 +236,9 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: radius.pill,
     backgroundColor: colors.cardRaised,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dayBtnOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  dayBtnText: { color: colors.textMuted, fontFamily: fonts.display, fontSize: 18 },
+  dayBtnText: { color: colors.textMuted, fontFamily: fonts.display, fontSize: 15 },
 });

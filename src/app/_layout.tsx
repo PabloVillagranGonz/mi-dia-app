@@ -1,8 +1,4 @@
 import {
-  BarlowCondensed_600SemiBold,
-  BarlowCondensed_700Bold,
-} from '@expo-google-fonts/barlow-condensed';
-import {
   Inter_400Regular,
   Inter_500Medium,
   Inter_600SemiBold,
@@ -24,8 +20,6 @@ import { colors } from '@/theme';
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    BarlowCondensed_600SemiBold,
-    BarlowCondensed_700Bold,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,

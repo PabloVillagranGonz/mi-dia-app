@@ -197,7 +197,7 @@ Barra inferior: **Hoy · Semana · Rutina · Ajustes**
 | Pantalla | Contenido |
 |---|---|
 | **Login** | Email + contraseña. Solo la primera vez. |
-| **Hoy** (principal) | Cabecera con fecha y barra de progreso. Tarjeta grande «AHORA» (actividad, hora de fin, tiempo restante) y «Siguiente». Línea de tiempo vertical del día con los bloques coloreados por categoría y los huecos en gris. Tocar un bloque abre una hoja inferior con: marcar hecho, nota y editar horario de hoy. Botón «+» para añadir evento o actividad. |
+| **Hoy** (principal) | Fecha, saludo y anillo con las tareas hechas. Tira L–D: ✓ si se completó el día, anillo parcial si quedó a medias, luna si no tiene tareas; tocar un día lo abre. Tarjeta grande «AHORA» con degradado naranja (hora de fin, tiempo restante, avance y «Marcar como hecha» si es tarea; en un hueco, gris) y «Después». Avisos (domingo, ayer). Línea de tiempo vertical del día con los bloques coloreados por categoría y los huecos en gris. Tocar un bloque abre una hoja inferior con: marcar hecho, nota y editar horario de hoy. Botón «+» para añadir evento o actividad. |
 | **Semana** | Resumen con el progreso y una columna por día (tocarla abre el día). Una fila por día: pasados y libres en una línea con su resultado; los que vienen, con la franja de horas despierto (sin dormir, fijas en gris), los eventos con nombre y hora y las tareas por su nombre; hoy, con lo que queda. Horas hechas y previstas por categoría (solo tareas). Flechas para semana anterior/siguiente (las pasadas en solo lectura, salvo ayer). Botón «Planificar semana siguiente». Lógica: `src/domain/weekSummary.ts`. |
 | **Planificar** (asistente) | 1) Elegir origen: rutina base / copiar la semana actual. 2) Revisar día a día y añadir eventos (ensayos, bolos, citas) y ajustes. 3) Confirmar. |
 | **Rutina** | Pestañas L M X J V S D. Lista de actividades del día con hora, categoría, tipo (tarea/fija) y aviso. Crear / editar / borrar y arrastrar tareas (4.6). Acción «Copiar este día a…» (selector de días). Acceso a la gestión de categorías. |
@@ -206,7 +206,7 @@ Barra inferior: **Hoy · Semana · Rutina · Ajustes**
 
 ### Diseño
 Modo oscuro, tipo panel de control.
-- Paleta, tipografía y acento: **los de las capturas de Emergent** (sección 8). Fondo casi negro, tarjetas `#1A1D24`, acento naranja `#D9603B`.
+- **Aspecto (23-12-2026, sustituye al de las capturas):** una sola cosa importante por pantalla. Fondo casi negro `#0C0C0E`, tarjetas `#1A1A1E` sin borde y muy redondeadas, títulos en Inter negrita y un solo acento, el naranja `#D9603B`. Pestaña activa con píldora. Botones en píldora, anillos para el progreso.
 - Tipografía grande y legible: hora actual y AHORA en grande.
 - Colores por categoría (sección 6). «Tiempo libre» en gris `#3A4150` con trazo discontinuo.
 - Animaciones sutiles: pulso suave en el bloque AHORA, transición al marcar como hecho, barra de progreso animada.
@@ -286,7 +286,7 @@ Las capturas están en `docs/diseno/`:
 | `docs/diseno/02-editar-actividad.png` | Hoja inferior para editar una actividad |
 | `docs/diseno/03-rutina-base.png` | Rutina base |
 
-**Se toma de las capturas:** el estilo visual (fondo casi negro, tarjetas `#1A1D24`, acento naranja `#D9603B`, tipografía condensada en títulos), la estructura de la vista Hoy, la línea de tiempo con puntos y hora a la izquierda, el check redondo, la hoja inferior de edición y la barra de pestañas.
+**Se toma de las capturas** (el aspecto lo manda ya la sección 5, Diseño): la estructura de la vista Hoy, la línea de tiempo con puntos y hora a la izquierda, el check redondo, la hoja inferior de edición y la barra de pestañas.
 
 **Manda esta especificación, no las capturas, en todo esto:**
 - **Falta la tarjeta AHORA.** Debe ir encima de «Próxima», más grande, con tiempo restante y pulso suave. El bloque actual también se resalta en la línea de tiempo.

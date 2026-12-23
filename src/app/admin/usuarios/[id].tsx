@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   gap: { marginTop: spacing.lg },
   kpis: { flexDirection: 'row', justifyContent: 'space-between' },
   kpi: { flex: 1, alignItems: 'center', gap: 2 },
-  kpiValue: { color: colors.text, fontFamily: fonts.display, fontSize: 32 },
+  kpiValue: { color: colors.text, fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.5 },
   kpiLabel: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 12, textAlign: 'center' },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 4 },
   weekLabel: { width: 52, color: colors.textMuted, fontFamily: fonts.medium, fontSize: 13 },

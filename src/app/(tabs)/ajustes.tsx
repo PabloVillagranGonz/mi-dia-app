@@ -140,14 +140,12 @@ export default function AjustesScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.sm },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 36, lineHeight: 40 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.5, lineHeight: 36 },
   mock: { color: colors.accent, fontFamily: fonts.medium, fontSize: 13 },
-  section: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 13, letterSpacing: 2, marginTop: spacing.lg },
+  section: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 12, letterSpacing: 0.8, marginTop: spacing.lg },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.lg,
   },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -160,7 +158,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayOn: { backgroundColor: colors.accent },
-  dayText: { color: colors.textMuted, fontFamily: fonts.display, fontSize: 16 },
+  dayText: { color: colors.textMuted, fontFamily: fonts.display, fontSize: 14 },
   hint: { color: colors.textFaint, fontFamily: fonts.regular, fontSize: 12 },
   testBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, paddingVertical: spacing.xs },
   testText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 15 },
@@ -169,6 +167,6 @@ const styles = StyleSheet.create({
   email: { color: colors.text, fontFamily: fonts.medium, fontSize: 15 },
   logout: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   logoutText: { color: colors.danger, fontFamily: fonts.semibold, fontSize: 15 },
-  demo: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderColor: colors.accent },
+  demo: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.accentSoft },
   demoText: { flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 13 },
 });

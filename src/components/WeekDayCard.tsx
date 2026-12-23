@@ -46,7 +46,7 @@ export function WeekDayCard({ date, activities, categoryOf, window, isToday, isP
           {name[0].toUpperCase() + name.slice(1)}
         </Text>
         <Text style={styles.date}>{isToday ? `Hoy · ${formatShortDate(date)}` : formatShortDate(date)}</Text>
-        {complete ? <Ionicons name="checkmark-circle" size={16} color={colors.success} /> : null}
+        {complete ? <Ionicons name="checkmark-circle" size={16} color={colors.accent} /> : null}
         <Text style={[styles.count, (compact || !p.total) && { color: colors.textMuted }]}>{count}</Text>
         <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
       </View>
@@ -139,16 +139,14 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     gap: spacing.sm,
   },
-  compact: { backgroundColor: 'transparent' },
-  today: { borderColor: colors.accent },
+  compact: { borderRadius: radius.md },
+  today: { backgroundColor: colors.accentSoft },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  day: { color: colors.text, fontFamily: fonts.display, fontSize: 22, lineHeight: 24 },
+  day: { color: colors.text, fontFamily: fonts.display, fontSize: 18, lineHeight: 22 },
   dayCompact: { color: colors.textMuted, fontSize: 18 },
   date: { flex: 1, color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },
   count: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
@@ -166,12 +164,12 @@ const styles = StyleSheet.create({
   },
   eventBar: { width: 3, alignSelf: 'stretch', marginVertical: -6 },
   eventTitle: { flex: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
-  eventTime: { color: colors.text, fontFamily: fonts.displaySemi, fontSize: 15 },
+  eventTime: { color: colors.text, fontFamily: fonts.displaySemi, fontSize: 13 },
   titles: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   left: { gap: 6 },
-  leftLabel: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 12, letterSpacing: 1.2 },
+  leftLabel: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 11, letterSpacing: 0.8 },
   leftRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  leftTime: { width: 44, color: colors.text, fontFamily: fonts.displaySemi, fontSize: 15 },
+  leftTime: { width: 44, color: colors.text, fontFamily: fonts.displaySemi, fontSize: 13 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   leftTitle: { flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 14 },
 });

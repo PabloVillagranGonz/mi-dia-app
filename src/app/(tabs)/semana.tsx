@@ -179,7 +179,7 @@ export default function SemanaScreen() {
 
         <View style={styles.nav}>
           <Pressable hitSlop={12} onPress={() => go(-1)} style={({ pressed }) => [styles.arrow, pressed && styles.arrowPressed]}>
-            <Ionicons name="chevron-back" size={22} color={colors.text} />
+            <Ionicons name="chevron-back" size={20} color={colors.text} />
           </Pressable>
           <Pressable style={styles.navCenter} onPress={() => go(0, currentWeek)}>
             <Animated.Text style={[styles.navLabel, { opacity: fade }]}>{label.toUpperCase()}</Animated.Text>
@@ -188,7 +188,7 @@ export default function SemanaScreen() {
             </Animated.Text>
           </Pressable>
           <Pressable hitSlop={12} onPress={() => go(1)} style={({ pressed }) => [styles.arrow, pressed && styles.arrowPressed]}>
-            <Ionicons name="chevron-forward" size={22} color={colors.text} />
+            <Ionicons name="chevron-forward" size={20} color={colors.text} />
           </Pressable>
         </View>
 
@@ -268,21 +268,16 @@ export default function SemanaScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 36, lineHeight: 40 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.5, lineHeight: 36 },
   nav: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.sm,
   },
-  arrow: { padding: spacing.sm, borderRadius: radius.pill },
+  arrow: { padding: 10, borderRadius: radius.pill, backgroundColor: colors.card },
   arrowPressed: { backgroundColor: colors.cardRaised },
   navCenter: { flex: 1, alignItems: 'center' },
-  navLabel: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 13, letterSpacing: 1.5 },
-  navRange: { color: colors.text, fontFamily: fonts.display, fontSize: 20 },
+  navLabel: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 12, letterSpacing: 0.8 },
+  navRange: { color: colors.text, fontFamily: fonts.display, fontSize: 17 },
   readonly: { color: colors.textFaint, fontFamily: fonts.medium, fontSize: 13, textAlign: 'center' },
   error: { color: colors.danger, fontFamily: fonts.medium, fontSize: 14 },
   empty: {
@@ -295,7 +290,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     alignItems: 'center',
   },
-  emptyTitle: { color: colors.text, fontFamily: fonts.display, fontSize: 24 },
+  emptyTitle: { color: colors.text, fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.5 },
   emptyText: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14, textAlign: 'center' },
   futureActions: { gap: spacing.sm, marginTop: spacing.lg },
 });

@@ -22,7 +22,7 @@ export function TimePicker({ value, onChange }: { value: HHMM; onChange: (v: HHM
       color: colors.text,
       colorScheme: 'dark',
       fontFamily: fonts.displaySemi,
-      fontSize: 20,
+      fontSize: 17,
       textAlign: 'center',
       width: '100%',
       minHeight: 48,

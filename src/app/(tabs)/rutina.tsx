@@ -71,7 +71,7 @@ export default function RutinaScreen() {
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Rutina base</Text>
-            <Text style={styles.subtitle}>Tu plantilla de cada día. Alimenta la planificación dominical.</Text>
+            <Text style={styles.subtitle}>Mantén pulsada una tarea para moverla.</Text>
           </View>
           <Pressable onPress={() => router.push('/categorias')} style={styles.catBtn} hitSlop={8}>
             <Ionicons name="pricetags-outline" size={20} color={colors.text} />
@@ -154,12 +154,11 @@ export default function RutinaScreen() {
                         {t.split_group_id ? <Ionicons name="moon-outline" size={12} color={colors.textMuted} /> : null}
                       </View>
                     </View>
-                    <Ionicons
-                      name={t.notify ? 'notifications-outline' : 'notifications-off-outline'}
-                      size={18}
-                      color={t.notify ? colors.textMuted : colors.textFaint}
-                    />
-                    <Ionicons name="pencil" size={16} color={colors.textMuted} style={{ marginLeft: spacing.sm }} />
+                    {/* Lo normal es que avise: solo se marca la que no */}
+                    {!t.notify ? (
+                      <Ionicons name="notifications-off-outline" size={17} color={colors.textMuted} accessibilityLabel="Sin aviso" />
+                    ) : null}
+                    <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
                   </Pressable>
                 );
               }}
@@ -196,17 +195,17 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginBottom: spacing.sm },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 36, lineHeight: 40 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.5, lineHeight: 36 },
   subtitle: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14 },
-  catBtn: { backgroundColor: colors.card, borderRadius: radius.pill, padding: spacing.md, borderWidth: 1, borderColor: colors.border },
-  tabs: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.pill, padding: 4, borderWidth: 1, borderColor: colors.border },
+  catBtn: { backgroundColor: colors.card, borderRadius: radius.pill, padding: spacing.md },
+  tabs: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: radius.pill, padding: 4 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.pill, gap: 2 },
   tabActive: { backgroundColor: colors.accent },
-  tabText: { color: colors.textMuted, fontFamily: fonts.display, fontSize: 18 },
+  tabText: { color: colors.textMuted, fontFamily: fonts.display, fontSize: 15 },
   tabTextActive: { color: colors.text },
   tabDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.accent },
   dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md },
-  dayName: { color: colors.text, fontFamily: fonts.display, fontSize: 24 },
+  dayName: { color: colors.text, fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.5 },
   copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   copyText: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 14 },
   error: { color: colors.danger, fontFamily: fonts.medium, fontSize: 14 },
@@ -224,7 +223,7 @@ const styles = StyleSheet.create({
     margin: spacing.md,
     marginTop: 0,
     padding: spacing.md,
-    backgroundColor: colors.cardRaised,
+    backgroundColor: colors.card,
     borderColor: colors.accent,
     borderWidth: 1,
     borderRadius: radius.lg,
@@ -238,7 +237,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.card,
     padding: spacing.md,
     gap: spacing.md,
     marginBottom: spacing.sm,
@@ -253,8 +252,8 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   times: { width: 48, alignItems: 'center' },
-  start: { color: colors.text, fontFamily: fonts.display, fontSize: 18, lineHeight: 20 },
-  end: { color: colors.textFaint, fontFamily: fonts.displaySemi, fontSize: 13 },
+  start: { color: colors.text, fontFamily: fonts.display, fontSize: 15, lineHeight: 18 },
+  end: { color: colors.textFaint, fontFamily: fonts.displaySemi, fontSize: 12 },
   bar: { width: 3, alignSelf: 'stretch', borderRadius: 2 },
   cardTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

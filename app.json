@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#111216",
+        "backgroundColor": "#0C0C0E",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -27,8 +27,8 @@
       "name": "Mi Día",
       "shortName": "Mi Día",
       "lang": "es",
-      "themeColor": "#111216",
-      "backgroundColor": "#111216"
+      "themeColor": "#0C0C0E",
+      "backgroundColor": "#0C0C0E"
     },
     "plugins": [
       "expo-router",
@@ -42,11 +42,11 @@
       "@react-native-community/datetimepicker"
     ],
     "scheme": "midia",
-    "backgroundColor": "#111216",
+    "backgroundColor": "#0C0C0E",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#111216"
+      "backgroundColor": "#0C0C0E"
     },
     "experiments": {
       "typedRoutes": true

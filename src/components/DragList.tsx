@@ -33,8 +33,6 @@ interface Props<T extends Movable> {
   onMove?: (a: T, before: HHMM | null) => Promise<boolean>;
   /** Para bloquear el desplazamiento de la pantalla mientras se arrastra (nativo). */
   onDragChange?: (dragging: boolean) => void;
-  /** Posición de cada fila al colocarse. */
-  onRowLayout?: (item: TimelineItem<T>, y: number) => void;
 }
 
 const keyOf = <T extends Movable>(i: TimelineItem<T>) => (i.kind === 'gap' ? `gap-${i.start_time}` : i.activity.id);
@@ -45,7 +43,7 @@ const withChanges = <T extends Movable>(acts: T[], changes: SlotChange[]): T[] =
     return c ? { ...a, start_time: c.start_time, end_time: c.end_time } : a;
   });
 
-export function DragList<T extends Movable>({ activities, renderActivity, renderGap, onMove, onDragChange, onRowLayout }: Props<T>) {
+export function DragList<T extends Movable>({ activities, renderActivity, renderGap, onMove, onDragChange }: Props<T>) {
   // Lo recién soltado se ve en su sitio sin esperar a que se guarde; caduca al llegar datos nuevos
   const [saving, setSaving] = useState<{ base: T[]; changes: SlotChange[] } | null>(null);
   const pending = saving?.base === activities ? saving.changes : null;
@@ -119,7 +117,6 @@ export function DragList<T extends Movable>({ activities, renderActivity, render
         const key = keyOf(item);
         const onLayout = (e: LayoutChangeEvent) => {
           heights.current.set(key, e.nativeEvent.layout.height);
-          onRowLayout?.(item, e.nativeEvent.layout.y);
         };
 
         if (item.kind === 'gap') {

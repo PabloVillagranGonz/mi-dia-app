@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActivitySheet, type SheetTarget } from '@/components/ActivitySheet';
 import { TextButton } from '@/components/form';
-import { ProgressCard } from '@/components/ProgressBar';
+import { ProgressCard } from '@/components/ProgressRing';
 import { Timeline } from '@/components/Timeline';
 import { errorMessage, repo, type DayActivity } from '@/data';
 import { progressOf } from '@/domain/progress';
@@ -65,7 +65,7 @@ export default function DiaScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
+          <Ionicons name="chevron-back" size={20} color={colors.text} />
           <Text style={styles.backText}>Atrás</Text>
         </Pressable>
       </View>
@@ -115,12 +115,22 @@ export default function DiaScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  topBar: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
-  backText: { color: colors.text, fontFamily: fonts.medium, fontSize: 16 },
+  topBar: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  back: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.card,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.lg,
+  },
+  backText: { color: colors.text, fontFamily: fonts.medium, fontSize: 15 },
   content: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
   status: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14 },
-  date: { color: colors.text, fontFamily: fonts.display, fontSize: 34, lineHeight: 38 },
+  date: { color: colors.text, fontFamily: fonts.display, fontSize: 27, letterSpacing: -0.5, lineHeight: 32 },
   error: { color: colors.danger, fontFamily: fonts.medium, fontSize: 14 },
   fab: {
     position: 'absolute',

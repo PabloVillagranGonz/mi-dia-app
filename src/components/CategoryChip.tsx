@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.cardRaised,
     backgroundColor: colors.cardRaised,
   },
   text: { color: colors.textMuted, fontFamily: fonts.medium, fontSize: 14 },

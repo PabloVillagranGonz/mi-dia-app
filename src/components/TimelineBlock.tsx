@@ -134,8 +134,8 @@ export function GapBlock({ gap, isNow, dim }: { gap: Gap; isNow?: boolean; dim?:
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'stretch', minHeight: 72 },
   timeCol: { width: 52, paddingTop: spacing.md },
-  start: { color: colors.text, fontFamily: fonts.display, fontSize: 18, lineHeight: 20 },
-  end: { color: colors.textFaint, fontFamily: fonts.displaySemi, fontSize: 12 },
+  start: { color: colors.text, fontFamily: fonts.display, fontSize: 15, lineHeight: 18 },
+  end: { color: colors.textFaint, fontFamily: fonts.displaySemi, fontSize: 11 },
   rail: { width: 20, alignItems: 'center' },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, marginTop: spacing.md + 4 },
   line: { flex: 1, borderLeftWidth: 2, marginTop: 4 },
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.card,
     marginBottom: spacing.sm,
     paddingVertical: spacing.md,
     paddingRight: spacing.md,
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1 },
   titleDone: { color: colors.textFaint, textDecorationLine: 'line-through' },
-  nowTag: { color: colors.accent, fontFamily: fonts.displaySemi, fontSize: 12, letterSpacing: 1.2 },
+  nowTag: { color: colors.accent, fontFamily: fonts.displaySemi, fontSize: 11, letterSpacing: 0.8 },
   meta: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },
   note: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13, fontStyle: 'italic', marginTop: 2 },
   check: {

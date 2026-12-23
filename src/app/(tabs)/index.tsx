@@ -1,17 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActivitySheet, type SheetTarget } from '@/components/ActivitySheet';
 import { NextCard, NowCard } from '@/components/NowCard';
-import { ProgressCard } from '@/components/ProgressBar';
+import { ProgressRing } from '@/components/ProgressRing';
 import { Timeline } from '@/components/Timeline';
+import { WeekStrip } from '@/components/WeekStrip';
 import { errorMessage, repo, type Category, type DayActivity } from '@/data';
 import { greeting } from '@/domain/clock';
-import { progressOf } from '@/domain/progress';
-import { addDays, formatLongDate, fromMinutes, weekStartOf, weekdayOf } from '@/domain/time';
+import { progressLabel, progressOf } from '@/domain/progress';
+import { addDays, formatLongDate, fromMinutes, weekDates, weekStartOf, weekdayOf } from '@/domain/time';
 import { nowState } from '@/domain/timeline';
 import { useNow } from '@/hooks/useNow';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
@@ -26,17 +27,16 @@ export default function HoyScreen() {
   const nowMinutes = now.minutes + now.seconds / 60;
 
   const acts = useRepoQuery(() => repo.getRange(yesterday, tomorrow), `hoy:${today}`);
+  const weekStart = weekStartOf(today);
+  const week = useRepoQuery(() => repo.getRange(weekStart, addDays(weekStart, 6)), `tira:${weekStart}`);
   const cats = useRepoQuery(() => repo.getCategories(), 'categories');
   const isSunday = weekdayOf(today) === 7;
-  const nextWeekStart = addDays(weekStartOf(today), 7);
+  const nextWeekStart = addDays(weekStart, 7);
   const nextWeek = useRepoQuery(() => (isSunday ? repo.getWeek(nextWeekStart) : Promise.resolve(null)), `next:${nextWeekStart}:${isSunday}`);
 
   const [target, setTarget] = useState<SheetTarget | null>(null);
   const [dayError, setDayError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const timelineY = useRef(0);
-  const scrolled = useRef(false);
 
   const catMap = useMemo(() => new Map((cats.data ?? []).map((c) => [c.id, c])), [cats.data]);
   const categoryOf = (id: string | null): Category | undefined => (id ? catMap.get(id) : undefined);
@@ -78,18 +78,45 @@ export default function HoyScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
-        ref={scrollRef}
         scrollEnabled={Platform.OS === 'web' || !dragging}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={() => (acts.refresh(), cats.refresh())} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => (acts.refresh(), cats.refresh(), week.refresh())} tintColor={colors.accent} />}
       >
-        <View>
-          <Text style={styles.greeting}>{greeting(now.minutes)}</Text>
-          <Text style={styles.date}>{formatLongDate(today)}</Text>
+        <View style={styles.header}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.date}>{formatLongDate(today).toUpperCase()}</Text>
+            <Text style={styles.greeting}>{greeting(now.minutes)}</Text>
+          </View>
+          {progress.total ? (
+            <ProgressRing ratio={progress.ratio} size={52} label={progressLabel(progress)}>
+              <Text style={styles.ringText}>
+                {progress.done}/{progress.total}
+              </Text>
+            </ProgressRing>
+          ) : null}
         </View>
 
         {acts.error ? <Text style={styles.error}>{acts.error}</Text> : null}
         <OfflineBanner />
+
+        <WeekStrip
+          days={weekDates(weekStart).map((date) => {
+            const p = progressOf((week.data ?? []).filter((x) => x.date === date));
+            return { date, progress: p };
+          })}
+          today={today}
+          loaded={!!week.data}
+          onPress={(date) => router.push({ pathname: '/dia/[date]', params: { date } })}
+        />
+
+        <NowCard
+          state={state}
+          categoryOf={categoryOf}
+          onPress={(a) => setTarget({ mode: 'edit', activity: a })}
+          onToggle={(a) => act(() => repo.toggleDone(a.id))}
+        />
+        {dayError ? <Text style={styles.error}>{dayError}</Text> : null}
+        <NextCard state={state} onPress={(a) => setTarget({ mode: 'edit', activity: a })} />
 
         {isSunday && nextWeek.data === null && !nextWeek.loading ? (
           <Pressable style={styles.banner} onPress={() => router.push('/planificar')}>
@@ -112,14 +139,9 @@ export default function HoyScreen() {
           </Pressable>
         ) : null}
 
-        <ProgressCard progress={progress} />
-        <NowCard state={state} categoryOf={categoryOf} onPress={(a) => setTarget({ mode: 'edit', activity: a })} />
-        <NextCard state={state} onPress={(a) => setTarget({ mode: 'edit', activity: a })} />
+        <Text style={styles.section}>Tu día</Text>
 
-        <Text style={styles.section}>TU DÍA</Text>
-        {dayError ? <Text style={styles.error}>{dayError}</Text> : null}
-
-        <View onLayout={(e) => (timelineY.current = e.nativeEvent.layout.y)}>
+        <View>
           <Timeline
             activities={todays}
             categoryOf={categoryOf}
@@ -129,12 +151,6 @@ export default function HoyScreen() {
             onToggle={(a: DayActivity) => act(() => repo.toggleDone(a.id))}
             onMove={(a, before) => act(() => repo.moveActivity(a.id, before))}
             onDragChange={setDragging}
-            onNowLayout={(y) => {
-              if (scrolled.current) return;
-              scrolled.current = true;
-              // Dejar el bloque actual cerca de la parte de arriba
-              setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, timelineY.current + y - 140), animated: true }), 300);
-            }}
           />
         </View>
       </ScrollView>
@@ -152,17 +168,17 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
   content: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
-  greeting: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 15 },
-  date: { color: colors.text, fontFamily: fonts.display, fontSize: 36, lineHeight: 40 },
-  section: { color: colors.textMuted, fontFamily: fonts.displaySemi, fontSize: 14, letterSpacing: 2, marginTop: spacing.md },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  date: { color: colors.textMuted, fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.6 },
+  greeting: { color: colors.text, fontFamily: fonts.bold, fontSize: 30, lineHeight: 38, letterSpacing: -0.8 },
+  ringText: { color: colors.text, fontFamily: fonts.bold, fontSize: 13 },
+  section: { color: colors.text, fontFamily: fonts.bold, fontSize: 20, letterSpacing: -0.4, marginTop: spacing.md },
   error: { color: colors.danger, fontFamily: fonts.medium, fontSize: 14 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     backgroundColor: colors.accentSoft,
-    borderColor: colors.accent,
-    borderWidth: 1,
     borderRadius: radius.lg,
     padding: spacing.lg,
   },
@@ -171,8 +187,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,

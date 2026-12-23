@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   body: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.xxl },
   header: { gap: spacing.xs },
-  title: { color: colors.text, fontFamily: fonts.display, fontSize: 48, lineHeight: 52 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 38, letterSpacing: -0.5, lineHeight: 46 },
   subtitle: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 15 },
   form: { gap: spacing.sm },
   label: { color: colors.textMuted, fontFamily: fonts.medium, fontSize: 13, marginTop: spacing.sm },
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   button: {
     marginTop: spacing.lg,
     backgroundColor: colors.accent,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     paddingVertical: 16,
     alignItems: 'center',
   },
@@ -162,8 +162,8 @@ const styles = StyleSheet.create({
   demoButton: {
     borderWidth: 1,
     borderColor: colors.accent,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
+    borderRadius: radius.pill,
+    paddingVertical: 14,
     alignItems: 'center',
   },
   demoButtonText: { color: colors.accent, fontFamily: fonts.bold, fontSize: 16 },

@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
   },
-  title: { flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 24 },
+  title: { flex: 1, color: colors.text, fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.5 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.lg },
 });
