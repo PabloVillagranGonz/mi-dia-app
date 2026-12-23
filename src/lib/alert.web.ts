@@ -1,4 +1,4 @@
-// Versión web de Alert.alert: diálogo propio de la app (src/components/DialogHost.tsx),
+// Versión web (y Android, vía alert.android.ts) de Alert.alert: diálogo propio de la app (src/components/DialogHost.tsx),
 // con los mismos botones que en nativo, en vez de window.alert / window.confirm.
 
 import type { AlertButton } from 'react-native';

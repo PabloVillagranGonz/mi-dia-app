@@ -49,7 +49,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <View style={styles.header}>
           <Text style={styles.title}>Mi Día</Text>
           <Text style={styles.subtitle}>Tu rutina, momento a momento.</Text>

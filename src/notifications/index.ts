@@ -2,9 +2,10 @@
 // Ventana móvil: hoy + mañana. Se reprograman al abrir, al volver a primer plano y tras cualquier cambio.
 
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { repo } from '@/data';
 import { localNow } from '@/domain/clock';
@@ -14,6 +15,8 @@ import { addDays, toMinutes } from '@/domain/time';
 export const notificationsSupported = true;
 
 const PLANNING_ID = 'planning-reminder';
+/** Canal de Android (en iOS se ignora). */
+const CHANNEL_ID = 'avisos';
 
 // Mostrar también con la app abierta
 Notifications.setNotificationHandler({
@@ -27,6 +30,14 @@ Notifications.setNotificationHandler({
 
 /** Pide permiso si aún no se ha decidido. Devuelve si está concedido. */
 export async function ensurePermission(): Promise<boolean> {
+  // Android: sin canal no se muestra nada, y desde Android 13 tiene que existir antes de pedir permiso
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+      name: 'Avisos de actividades',
+      importance: AndroidImportance.HIGH,
+      lightColor: '#D9603B',
+    });
+  }
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
   if (!current.canAskAgain) return false;
@@ -80,7 +91,7 @@ async function doReschedule() {
     await Notifications.scheduleNotificationAsync({
       identifier: n.id,
       content: { title: n.title, body: n.body, sound: true, data: { url: '/' } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, channelId: CHANNEL_ID },
     });
   }
 
@@ -98,6 +109,7 @@ async function doReschedule() {
       weekday: toExpoWeekday(settings.planning_reminder_weekday),
       hour: Math.floor(t / 60),
       minute: t % 60,
+      channelId: CHANNEL_ID,
     },
   });
 }
@@ -107,7 +119,7 @@ export async function sendTest(): Promise<boolean> {
   if (!(await ensurePermission())) return false;
   await Notifications.scheduleNotificationAsync({
     content: { title: 'Mi Día', body: 'Las notificaciones funcionan ✅', sound: true },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: CHANNEL_ID },
   });
   return true;
 }

@@ -1,4 +1,4 @@
-// Cola de diálogos de la app (versión web). La pinta <DialogHost/>; la alimenta src/lib/alert.web.ts.
+// Cola de diálogos de la app (web y Android). La pinta <DialogHost/>; la alimentan src/lib/alert.web.ts y alert.android.ts.
 // Así los avisos y confirmaciones salen con el estilo de Mi Día y no con los del navegador.
 
 import type { AlertButton } from 'react-native';

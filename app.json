@@ -14,11 +14,14 @@
       "adaptiveIcon": {
         "backgroundColor": "#0C0C0E",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.pablo.midia"
+      "package": "com.pablo.midia",
+      "permissions": [
+        "android.permission.USE_EXACT_ALARM"
+      ],
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -36,18 +39,55 @@
       [
         "expo-notifications",
         {
-          "color": "#D9603B"
+          "color": "#D9603B",
+          "icon": "./assets/notification-icon.png"
         }
       ],
-      "@react-native-community/datetimepicker"
+      [
+        "@react-native-community/datetimepicker",
+        {
+          "android": {
+            "timePicker": {
+              "background": {
+                "light": "#1A1A1E",
+                "dark": "#1A1A1E"
+              },
+              "headerBackground": {
+                "light": "#D9603B",
+                "dark": "#D9603B"
+              },
+              "numbersBackgroundColor": {
+                "light": "#27272C",
+                "dark": "#27272C"
+              },
+              "numbersTextColor": {
+                "light": "#FFFFFF",
+                "dark": "#FFFFFF"
+              },
+              "numbersInnerTextColor": {
+                "light": "#9A9AA2",
+                "dark": "#9A9AA2"
+              },
+              "numbersSelectorColor": {
+                "light": "#D9603B",
+                "dark": "#D9603B"
+              }
+            }
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0C0C0E"
+        }
+      ]
     ],
     "scheme": "midia",
     "backgroundColor": "#0C0C0E",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0C0C0E"
-    },
     "experiments": {
       "typedRoutes": true
     }

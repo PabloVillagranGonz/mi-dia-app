@@ -39,7 +39,7 @@ export default function AjustesScreen() {
     setTestMsg(null);
     const ok = await sendTest();
     if (!ok) {
-      setTestMsg('Sin permiso. Actívalo en Ajustes del iPhone → Expo Go → Notificaciones.');
+      setTestMsg('Sin permiso. Actívalo en los ajustes del móvil → Notificaciones → Mi Día.');
       return;
     }
     const n = await scheduledCount();

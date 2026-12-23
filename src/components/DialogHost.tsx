@@ -1,4 +1,4 @@
-// Pinta los diálogos de la app (web). En nativo no recibe nada: allí se usa el Alert del sistema.
+// Pinta los diálogos de la app (web y Android). En iOS no recibe nada: allí se usa el Alert del sistema.
 
 import { useSyncExternalStore } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';

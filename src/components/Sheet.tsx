@@ -46,7 +46,7 @@ export function Sheet({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.wrap} pointerEvents="box-none">
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={styles.wrap} pointerEvents="box-none">
         <Animated.View style={[styles.sheet, { paddingBottom: bottom, transform: [{ translateY }] }]}>
           <Frozen active={visible}>
             <View style={styles.handle} />
