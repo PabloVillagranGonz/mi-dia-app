@@ -186,7 +186,7 @@ Al borrar un evento, el hueco se queda como «Tiempo libre» (no se restaura la 
 - **Dentro de su tramo** (entre dos ancladas): se reordena; cada una conserva su duración y las de en medio se desplazan.
 - **A otro tramo:** su sitio queda libre y ocupa «Tiempo libre» del nuevo, empujando lo justo. Si no cabe, no se mueve.
 - Las de plantilla que cambian de hora quedan `edited = true`. Lógica pura: `src/domain/reorder.ts`.
-- **En Rutina** (23-12-2026), igual dentro del día elegido y con las mismas ancladas (fijas y mitades que cruzan medianoche). Al soltar se guarda y sale la pregunta de 4.3 (próximas semanas / también esta).
+- **En Rutina** (23-12-2026), igual dentro del día elegido y con las mismas ancladas (fijas y mitades que cruzan medianoche). Al soltar se guarda y queda un aviso fijo abajo con la pregunta de 4.3 (próximas semanas / también esta), para mover varias y contestar una sola vez. Al editar, borrar o copiar un día sigue saliendo el diálogo; contestarlo quita también el aviso.
 
 ---
 

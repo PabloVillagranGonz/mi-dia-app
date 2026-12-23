@@ -19,13 +19,16 @@ const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 export type TemplateTarget = { mode: 'edit'; template: TemplateActivity } | { mode: 'create'; weekday: Weekday };
 
 /** Tras guardar la rutina: «¿Aplicar también a los días que quedan de esta semana?» (spec §2). */
-export function askApplyToWeek() {
+export function askApplyToWeek(onAnswered?: () => void) {
   Alert.alert('Rutina guardada', '¿Aplicar también a los días que quedan de esta semana? (Hoy no se toca.)', [
-    { text: 'Solo próximas semanas', style: 'cancel' },
+    { text: 'Solo próximas semanas', style: 'cancel', onPress: onAnswered },
     {
       text: 'También el resto de esta semana',
       onPress: () =>
-        repo.applyTemplateToCurrentWeek().catch((e) => Alert.alert('No se pudo aplicar', errorMessage(e))),
+        repo
+          .applyTemplateToCurrentWeek()
+          .then(onAnswered)
+          .catch((e) => Alert.alert('No se pudo aplicar', errorMessage(e))),
     },
   ]);
 }
@@ -34,10 +37,13 @@ export function TemplateSheet({
   target,
   categories,
   onClose,
+  onAnswered,
 }: {
   target: TemplateTarget | null;
   categories: Category[];
   onClose: () => void;
+  /** Ya se ha contestado si aplicar la rutina a esta semana. */
+  onAnswered?: () => void;
 }) {
   const [title, setTitle] = useState('');
   const [start, setStart] = useState<HHMM>('09:00');
@@ -85,7 +91,7 @@ export function TemplateSheet({
         target.mode === 'edit' ? target.template.id : undefined,
       );
       onClose();
-      askApplyToWeek();
+      askApplyToWeek(onAnswered);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -105,7 +111,7 @@ export function TemplateSheet({
           try {
             await repo.deleteTemplate(t.id);
             onClose();
-            askApplyToWeek();
+            askApplyToWeek(onAnswered);
           } catch (e) {
             setError(errorMessage(e));
           }
@@ -169,7 +175,7 @@ export function TemplateSheet({
 }
 
 /** «Copiar este día a…»: selector de días destino. */
-export function CopyDaySheet({ from, onClose }: { from: Weekday | null; onClose: () => void }) {
+export function CopyDaySheet({ from, onClose, onAnswered }: { from: Weekday | null; onClose: () => void; onAnswered?: () => void }) {
   const [selected, setSelected] = useState<Weekday[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [prevFrom, setPrevFrom] = useState(from);
@@ -192,7 +198,7 @@ export function CopyDaySheet({ from, onClose }: { from: Weekday | null; onClose:
           try {
             await repo.copyTemplateDay(from, selected);
             onClose();
-            askApplyToWeek();
+            askApplyToWeek(onAnswered);
           } catch (e) {
             setError(errorMessage(e));
           }

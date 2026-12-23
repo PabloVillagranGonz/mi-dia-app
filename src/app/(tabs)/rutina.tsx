@@ -8,8 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryDot } from '@/components/CategoryChip';
 import { DragList } from '@/components/DragList';
-import { PrimaryButton } from '@/components/form';
-import { askApplyToWeek, CopyDaySheet, TemplateSheet, type TemplateTarget } from '@/components/TemplateSheet';
+import { PrimaryButton, SecondaryButton } from '@/components/form';
+import { CopyDaySheet, TemplateSheet, type TemplateTarget } from '@/components/TemplateSheet';
 import { errorMessage, repo, type HHMM, type TemplateActivity, type Weekday } from '@/data';
 import { localNow } from '@/domain/clock';
 import { formatDuration, toMinutes, weekdayName, weekdayOf, weekdayShort } from '@/domain/time';
@@ -25,6 +25,9 @@ export default function RutinaScreen() {
   const [copyFrom, setCopyFrom] = useState<Weekday | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // Se ha arrastrado algo y falta decidir si va también a esta semana: se pregunta una vez, al terminar
+  const [unapplied, setUnapplied] = useState(false);
+  const [applying, setApplying] = useState(false);
 
   const { categories, categoryOf } = useCategories();
   const q = useRepoQuery(() => repo.getTemplates(), 'templates');
@@ -36,11 +39,24 @@ export default function RutinaScreen() {
     setError(null);
     try {
       await repo.moveTemplate(t.id, before);
-      askApplyToWeek();
+      setUnapplied(true);
       return true;
     } catch (e) {
       setError(errorMessage(e));
       return false;
+    }
+  }
+
+  async function applyToWeek() {
+    setError(null);
+    setApplying(true);
+    try {
+      await repo.applyTemplateToCurrentWeek();
+      setUnapplied(false);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setApplying(false);
     }
   }
 
@@ -83,7 +99,7 @@ export default function RutinaScreen() {
           </Pressable>
         </View>
 
-        {error || q.error ? <Text style={styles.error}>{error ?? q.error}</Text> : null}
+        {(error && !unapplied) || q.error ? <Text style={styles.error}>{error ?? q.error}</Text> : null}
 
         {ofDay.length === 0 && !q.loading ? (
           <View style={styles.empty}>
@@ -156,8 +172,22 @@ export default function RutinaScreen() {
         </View>
       </ScrollView>
 
-      <TemplateSheet target={target} categories={categories} onClose={() => setTarget(null)} />
-      <CopyDaySheet from={copyFrom} onClose={() => setCopyFrom(null)} />
+      {unapplied ? (
+        <View style={styles.notice}>
+          <View>
+            <Text style={styles.noticeTitle}>Rutina guardada</Text>
+            <Text style={styles.noticeText}>
+              Cuando termines de mover: ¿aplicar también a los días que quedan de esta semana? (Hoy no se toca.)
+            </Text>
+          </View>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <PrimaryButton title="También el resto de esta semana" onPress={applyToWeek} disabled={applying || dragging} />
+          <SecondaryButton title="Solo próximas semanas" onPress={() => setUnapplied(false)} />
+        </View>
+      ) : null}
+
+      <TemplateSheet target={target} categories={categories} onClose={() => setTarget(null)} onAnswered={() => setUnapplied(false)} />
+      <CopyDaySheet from={copyFrom} onClose={() => setCopyFrom(null)} onAnswered={() => setUnapplied(false)} />
     </SafeAreaView>
   );
 }
@@ -189,6 +219,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14 },
+  notice: {
+    gap: spacing.sm,
+    margin: spacing.md,
+    marginTop: 0,
+    padding: spacing.md,
+    backgroundColor: colors.cardRaised,
+    borderColor: colors.accent,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+  },
+  noticeTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
+  noticeText: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 13 },
   list: { marginBottom: -spacing.sm }, // cada fila ya lleva su margen
   card: {
     flexDirection: 'row',
