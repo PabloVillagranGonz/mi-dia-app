@@ -19,11 +19,11 @@
 > **¿Quieres probarla?** Entra en la [app](https://mi-dia-app-seven.vercel.app) con la cuenta de demostración: **`demo@example.com`** / **`midia-demo-2026`**. Toca lo que quieras: los datos vuelven a los de ejemplo cada noche.
 
 <p align="center">
-  <img src="docs/capturas/hoy.png" width="250" alt="Vista Hoy: tarjeta AHORA, progreso y línea de tiempo del día" />
+  <img src="docs/capturas/hoy.png" width="250" alt="Hoy: tira de la semana, tarjeta AHORA con lo que queda y línea de tiempo del día" />
   &nbsp;
-  <img src="docs/capturas/semana.png" width="250" alt="Vista Semana: progreso semanal y franja de cada día por categorías" />
+  <img src="docs/capturas/semana.png" width="250" alt="Semana: tareas hechas por día, lo que queda hoy y los eventos que vienen" />
   &nbsp;
-  <img src="docs/capturas/rutina.png" width="250" alt="Rutina base: plantilla por día de la semana" />
+  <img src="docs/capturas/rutina.png" width="250" alt="Rutina: tareas por día, resumen con horas por categoría y lista del día" />
 </p>
 
 ---
@@ -32,13 +32,15 @@
 
 | | |
 |---|---|
-| 🕒 **Ahora y después** | La vista **Hoy** muestra la actividad en curso con su cuenta atrás, la siguiente y el progreso de tareas del día. Los huecos aparecen como «Tiempo libre». |
-| 🔁 **Rutina base** | Una plantilla por día de la semana (lunes → domingo). Las actividades que cruzan medianoche se parten solas en dos. |
+| 🕒 **Ahora y después** | La vista **Hoy** muestra la actividad en curso con lo que le queda, la siguiente, el progreso de tareas y una tira con cómo va la semana. Los huecos aparecen como «Tiempo libre». |
+| 🔁 **Rutina base** | Una plantilla por día de la semana (lunes → domingo). Las actividades que cruzan medianoche se parten solas en dos, y tocar un hueco crea una actividad ahí. |
+| ✋ **Arrastrar para reordenar** | Mantén pulsada una tarea para moverla dentro del día o de la rutina: las horas se recalculan solas y las fijas no se tocan. |
+| 📊 **La semana de un vistazo** | Tareas hechas por día, una franja con las horas despierto, los eventos a la vista y las horas hechas y previstas por categoría. |
 | 🗓️ **Planificación dominical** | Cada domingo se genera la semana siguiente, desde la rutina o copiando la anterior. El aviso del domingo abre directamente el asistente. |
 | 📌 **Eventos puntuales** | Un ensayo o una cita recorta, parte o sustituye lo que pise de la rutina. Se puede volver atrás con «Restaurar rutina de este día». |
 | 📅 **Google Calendar** | Trae, casi en tiempo real, los eventos de los calendarios que elijas. Solo lectura: Google siempre gana, y la rutina vuelve sola al hueco cuando un evento se mueve o se borra. |
 | 🔔 **Avisos** | Notificación al empezar cada actividad: «Hasta las 12:30 · Siguiente: Comida». En la web, Web Push enviado desde el servidor, también con la app cerrada. |
-| ✅ **Hecho y notas** | Marca las tareas de hoy y añade notas. Las actividades «fijas» (dormir, comer) no cuentan para el progreso. |
+| ✅ **Hecho y notas** | Marca las tareas de hoy (y las de ayer que se quedaron sin marcar) y añade notas. Las actividades «fijas» (dormir, comer) no cuentan para el progreso. |
 | 📴 **Sin conexión** | La app y la última lectura de hoy y de la semana se guardan en el dispositivo. |
 | 🛠️ **Consola de administración** | Una cuenta separada con su propia consola (sidebar en escritorio, menú en el móvil): resumen de uso, alta y gestión de usuarios con sus estadísticas, demo, Google Calendar y estado del sistema. |
 
@@ -153,7 +155,7 @@ Antes de dar algo por terminado: `npm run typecheck && npm run lint && npm test 
 ```
 src/
   app/              Rutas de Expo Router. (tabs)/ = Hoy · Semana · Rutina · Ajustes · admin/
-  components/       UI: TimelineBlock, NowCard, ActivitySheet, WeekDayCard, GoogleCalendarSettings…
+  components/       UI: NowCard, DragList, Timeline, WeekSummary, ActivitySheet, GoogleCalendarSettings…
   data/             Repositorio, tipos y stores (mock/ y supabase/). Única puerta a los datos
   domain/           Lógica pura y testeada: horas, medianoche, eventos, semanas, rebuildDay…
   hooks/            useNow, useRepoQuery, useRemoteChanges…
