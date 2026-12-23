@@ -58,6 +58,11 @@ export function createSupabaseStore(sb: SupabaseClient): Store {
     async updateTemplate(id, patch) {
       check(await sb.from('template_activities').update(patch).eq('id', id));
     },
+    async updateTemplateSlots(rows) {
+      if (!rows.length) return;
+      // Un solo upsert es una sola sentencia: si falla, no cambia ninguna (por eso van las filas completas)
+      check(await sb.from('template_activities').upsert(rows, { onConflict: 'id' }));
+    },
     async deleteTemplates(ids) {
       if (!ids.length) return;
       check(await sb.from('template_activities').delete().in('id', ids));

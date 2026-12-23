@@ -6,7 +6,7 @@ import { applyEventPlan, planEvent } from '@/domain/events';
 import { fromRange, subtractRanges, toRange, type Slot } from '@/domain/intervals';
 import { splitAtMidnight } from '@/domain/midnight';
 import { googleRangesOf, rebuildDay } from '@/domain/rebuildDay';
-import { indexOfStart, moveActivity as planMove } from '@/domain/reorder';
+import { indexOfStart, moveActivity as planMove, type Movable, type SlotChange } from '@/domain/reorder';
 import { copyDayRows, linkedIds, templateConflicts, templateRows } from '@/domain/template';
 import { addDays, compareDates, weekDates, weekStartOf } from '@/domain/time';
 import { buildTimeline } from '@/domain/timeline';
@@ -372,6 +372,15 @@ export function createRepository(store: Store, today: () => ISODate = () => loca
     changed();
   }
 
+  /** Horarios que cambian al soltar `id` delante de lo que empieza a `before`; error claro si no se puede. */
+  function planDrag(day: readonly Movable[], id: string, before: HHMM | null): SlotChange[] {
+    const to = indexOfStart(buildTimeline(day), before);
+    if (to < 0) throw new UserError('El día ha cambiado mientras la movías. Inténtalo otra vez.');
+    const r = planMove(day, id, to);
+    if (!r.ok) throw new UserError(r.reason === 'locked' ? 'Esta actividad no se puede mover.' : 'No cabe ahí: no hay tiempo libre suficiente.');
+    return r.changes;
+  }
+
   /**
    * Arrastrar una tarea dentro de su día: la suelta delante de lo que empieza a `before`
    * (actividad o hueco; null = al final) y recoloca las demás (spec §4.6).
@@ -381,16 +390,13 @@ export function createRepository(store: Store, today: () => ISODate = () => loca
     if (!a) return;
     if (compareDates(a.date, today()) < 0) throw new UserError('Los días pasados son de solo lectura.');
     const day = await store.listDayActivities(a.date, a.date);
-    const to = indexOfStart(buildTimeline(day), before);
-    if (to < 0) throw new UserError('El día ha cambiado mientras la movías. Inténtalo otra vez.');
-    const r = planMove(day, id, to);
-    if (!r.ok) throw new UserError(r.reason === 'locked' ? 'Esta actividad no se puede mover.' : 'No cabe ahí: no hay tiempo libre suficiente.');
-    if (!r.changes.length) return;
+    const changes = planDrag(day, id, before);
+    if (!changes.length) return;
 
     // Primero `edited` (si lo segundo falla, no cambia nada visible); los horarios, en una transacción
-    const toMark = day.filter((x) => x.origin === 'template' && !x.edited && r.changes.some((c) => c.id === x.id));
+    const toMark = day.filter((x) => x.origin === 'template' && !x.edited && changes.some((c) => c.id === x.id));
     await Promise.all(toMark.map((x) => store.updateDayActivity(x.id, { edited: true })));
-    await store.applyDayChanges({ delete: [], update: r.changes, insert: [] });
+    await store.applyDayChanges({ delete: [], update: changes, insert: [] });
     changed();
   }
 
@@ -453,6 +459,19 @@ export function createRepository(store: Store, today: () => ISODate = () => loca
       if (own.length) await store.deleteTemplates(own);
       await store.insertTemplates(rows.map((r) => ({ ...base, ...r })));
     }
+    changed();
+  }
+
+  /** Arrastrar una tarea dentro de su día de la rutina base. Mismas reglas que `moveActivity`. */
+  async function moveTemplate(id: string, before: HHMM | null): Promise<void> {
+    const all = await store.listTemplates();
+    const t = all.find((x) => x.id === id);
+    if (!t) return;
+    const changes = planDrag(all.filter((x) => x.weekday === t.weekday), id, before);
+    if (!changes.length) return;
+    await store.updateTemplateSlots(
+      changes.map((c) => ({ ...all.find((x) => x.id === c.id)!, start_time: c.start_time, end_time: c.end_time })),
+    );
     changed();
   }
 
@@ -551,6 +570,7 @@ export function createRepository(store: Store, today: () => ISODate = () => loca
     // rutina base
     getTemplates,
     saveTemplate,
+    moveTemplate,
     deleteTemplate,
     copyTemplateDay,
     applyTemplateToCurrentWeek,

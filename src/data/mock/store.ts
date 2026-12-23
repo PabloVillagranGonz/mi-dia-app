@@ -61,6 +61,12 @@ export function createMockStore(google: MockGoogle = {}): Store {
     async updateTemplate(id, patch) {
       db.templates = db.templates.map((t) => (t.id === id ? { ...t, ...patch } : t));
     },
+    async updateTemplateSlots(rows) {
+      db.templates = db.templates.map((t) => {
+        const r = rows.find((x) => x.id === t.id);
+        return r ? { ...t, start_time: r.start_time, end_time: r.end_time } : t;
+      });
+    },
     async deleteTemplates(ids) {
       db.templates = db.templates.filter((t) => !ids.includes(t.id));
       db.activities = db.activities.map((a) =>

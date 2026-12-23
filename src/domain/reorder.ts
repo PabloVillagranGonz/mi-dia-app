@@ -1,4 +1,4 @@
-// Arrastrar una tarea dentro de su día (spec §4.6).
+// Arrastrar una tarea dentro de su día, o de un día de la rutina base (spec §4.6).
 //
 // La línea de tiempo se divide en tramos separados por «anclas»: actividades fijas, eventos y
 // mitades de una actividad que cruza medianoche. Mover una tarea nunca cambia la hora de un ancla.
@@ -9,7 +9,8 @@ import type { DayActivity, HHMM } from '@/data/types';
 import { fromRange, toRange, type Slot } from './intervals';
 import { buildTimeline, type TimelineItem } from './timeline';
 
-type Movable = Slot & Pick<DayActivity, 'id' | 'kind' | 'origin' | 'external_id' | 'split_group_id'>;
+/** Actividad de un día o de la rutina base (que no tiene `origin` ni `external_id`). */
+export type Movable = Slot & Pick<DayActivity, 'id' | 'kind' | 'split_group_id'> & Partial<Pick<DayActivity, 'origin' | 'external_id'>>;
 
 export interface SlotChange extends Slot {
   id: string;

@@ -29,6 +29,8 @@ export interface Store {
   listTemplates(): Promise<TemplateActivity[]>;
   insertTemplates(rows: NewTemplate[]): Promise<TemplateActivity[]>;
   updateTemplate(id: string, patch: TemplatePatch): Promise<void>;
+  /** Cambia el horario de varias a la vez: o todas o ninguna. */
+  updateTemplateSlots(rows: TemplateActivity[]): Promise<void>;
   deleteTemplates(ids: string[]): Promise<void>;
 
   getWeek(weekStart: ISODate): Promise<Week | null>;

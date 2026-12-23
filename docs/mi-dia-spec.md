@@ -186,6 +186,7 @@ Al borrar un evento, el hueco se queda como «Tiempo libre» (no se restaura la 
 - **Dentro de su tramo** (entre dos ancladas): se reordena; cada una conserva su duración y las de en medio se desplazan.
 - **A otro tramo:** su sitio queda libre y ocupa «Tiempo libre» del nuevo, empujando lo justo. Si no cabe, no se mueve.
 - Las de plantilla que cambian de hora quedan `edited = true`. Lógica pura: `src/domain/reorder.ts`.
+- **En Rutina** (23-12-2026), igual dentro del día elegido y con las mismas ancladas (fijas y mitades que cruzan medianoche). Al soltar se guarda y sale la pregunta de 4.3 (próximas semanas / también esta).
 
 ---
 
@@ -199,7 +200,7 @@ Barra inferior: **Hoy · Semana · Rutina · Ajustes**
 | **Hoy** (principal) | Cabecera con fecha y barra de progreso. Tarjeta grande «AHORA» (actividad, hora de fin, tiempo restante) y «Siguiente». Línea de tiempo vertical del día con los bloques coloreados por categoría y los huecos en gris. Tocar un bloque abre una hoja inferior con: marcar hecho, nota y editar horario de hoy. Botón «+» para añadir evento o actividad. |
 | **Semana** | 7 columnas o tarjetas (L–D) con los bloques del día en miniatura, progreso por día y de la semana, flechas para semana anterior/siguiente (las pasadas en solo lectura). Botón «Planificar semana siguiente». |
 | **Planificar** (asistente) | 1) Elegir origen: rutina base / copiar la semana actual. 2) Revisar día a día y añadir eventos (ensayos, bolos, citas) y ajustes. 3) Confirmar. |
-| **Rutina** | Pestañas L M X J V S D. Lista de actividades del día con hora, categoría, tipo (tarea/fija) y aviso. Crear / editar / borrar. Acción «Copiar este día a…» (selector de días). Acceso a la gestión de categorías. |
+| **Rutina** | Pestañas L M X J V S D. Lista de actividades del día con hora, categoría, tipo (tarea/fija) y aviso. Crear / editar / borrar y arrastrar tareas (4.6). Acción «Copiar este día a…» (selector de días). Acceso a la gestión de categorías. |
 | **Categorías** | Lista editable: nombre, color (paleta) y orden. Crear nuevas. |
 | **Ajustes** | Hora del recordatorio dominical, notificaciones activadas/desactivadas, cerrar sesión. |
 

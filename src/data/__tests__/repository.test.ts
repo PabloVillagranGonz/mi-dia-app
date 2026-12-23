@@ -101,6 +101,35 @@ describe('repositorio', () => {
     expect(await repo.getDay(MON)).toEqual(day);
   });
 
+  test('mover en la rutina base: solo cambia ese día de la semana, y se puede aplicar a la semana', async () => {
+    const { repo } = setup(MON);
+    await repo.ensureWeek(MON);
+    const before = await repo.getTemplates();
+    const id = (title: string) => before.find((t) => t.weekday === 2 && t.title === title)!.id;
+    await repo.moveTemplate(id('Practicar instrumento'), '09:30');
+
+    const after = await repo.getTemplates();
+    const slots = (w: number) =>
+      after.filter((t) => t.weekday === w).map((t) => `${t.start_time}-${t.end_time} ${t.title}`).sort();
+    const expected = ['09:30-10:30 Practicar instrumento', '10:30-11:30 Deporte', '11:30-13:30 Programar / proyectos'];
+    expect(slots(2)).toEqual(expect.arrayContaining(expected));
+    expect(after.filter((t) => t.weekday !== 2)).toEqual(before.filter((t) => t.weekday !== 2));
+    expect(after.map((t) => t.id).sort()).toEqual(before.map((t) => t.id).sort());
+
+    await repo.applyTemplateToCurrentWeek();
+    expect(summary(await repo.getDay(TUE))).toEqual(expect.arrayContaining(expected));
+  });
+
+  test('mover en la rutina base: errores claros y sin cambios', async () => {
+    const { repo } = setup(MON);
+    const before = await repo.getTemplates();
+    const id = (title: string) => before.find((t) => t.weekday === 1 && t.title === title)!.id;
+    await expect(repo.moveTemplate(id('Cena'), '09:30')).rejects.toThrow('no se puede mover');
+    await expect(repo.moveTemplate(id('Programar / proyectos'), '09:00')).rejects.toThrow('No cabe');
+    await expect(repo.moveTemplate(id('Deporte'), '12:07')).rejects.toThrow('ha cambiado');
+    expect(await repo.getTemplates()).toEqual(before);
+  });
+
   test('días pasados en solo lectura', async () => {
     const { repo } = setup(TUE);
     await repo.ensureWeek(MON);

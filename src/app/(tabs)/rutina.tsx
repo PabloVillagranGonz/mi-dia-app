@@ -1,17 +1,17 @@
-// Rutina base (captura 03): pestañas L M X J V S D, lista del día, crear/editar/borrar y «Copiar este día a…».
+// Rutina base (captura 03): pestañas L M X J V S D, lista del día, crear/editar/borrar, arrastrar tareas y «Copiar este día a…».
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryDot } from '@/components/CategoryChip';
+import { DragList } from '@/components/DragList';
 import { PrimaryButton } from '@/components/form';
-import { CopyDaySheet, TemplateSheet, type TemplateTarget } from '@/components/TemplateSheet';
-import { repo, type Weekday } from '@/data';
+import { askApplyToWeek, CopyDaySheet, TemplateSheet, type TemplateTarget } from '@/components/TemplateSheet';
+import { errorMessage, repo, type HHMM, type TemplateActivity, type Weekday } from '@/data';
 import { localNow } from '@/domain/clock';
-import { buildTimeline } from '@/domain/timeline';
 import { formatDuration, toMinutes, weekdayName, weekdayOf, weekdayShort } from '@/domain/time';
 import { useCategories } from '@/hooks/useCategories';
 import { useRepoQuery } from '@/hooks/useRepoQuery';
@@ -23,16 +23,35 @@ export default function RutinaScreen() {
   const [weekday, setWeekday] = useState<Weekday>(() => weekdayOf(localNow().date));
   const [target, setTarget] = useState<TemplateTarget | null>(null);
   const [copyFrom, setCopyFrom] = useState<Weekday | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const { categories, categoryOf } = useCategories();
   const q = useRepoQuery(() => repo.getTemplates(), 'templates');
   const all = q.data ?? [];
-  const ofDay = all.filter((t) => t.weekday === weekday);
-  const items = buildTimeline(ofDay);
+  // Misma referencia mientras no lleguen datos nuevos: DragList la usa para saber si ya se guardó
+  const ofDay = useMemo(() => (q.data ?? []).filter((t) => t.weekday === weekday), [q.data, weekday]);
+
+  async function move(t: TemplateActivity, before: HHMM | null): Promise<boolean> {
+    setError(null);
+    try {
+      await repo.moveTemplate(t.id, before);
+      askApplyToWeek();
+      return true;
+    } catch (e) {
+      setError(errorMessage(e));
+      return false;
+    }
+  }
+
+  function selectDay(w: Weekday) {
+    setError(null);
+    setWeekday(w);
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} scrollEnabled={Platform.OS === 'web' || !dragging}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Rutina base</Text>
@@ -48,7 +67,7 @@ export default function RutinaScreen() {
             const active = w === weekday;
             const count = all.filter((t) => t.weekday === w).length;
             return (
-              <Pressable key={w} onPress={() => setWeekday(w)} style={[styles.tab, active && styles.tabActive]}>
+              <Pressable key={w} onPress={() => selectDay(w)} style={[styles.tab, active && styles.tabActive]}>
                 <Text style={[styles.tabText, active && styles.tabTextActive]}>{weekdayShort(w)}</Text>
                 <View style={[styles.tabDot, { opacity: count ? 1 : 0 }, active && { backgroundColor: colors.text }]} />
               </Pressable>
@@ -64,57 +83,72 @@ export default function RutinaScreen() {
           </Pressable>
         </View>
 
-        {q.error ? <Text style={styles.error}>{q.error}</Text> : null}
+        {error || q.error ? <Text style={styles.error}>{error ?? q.error}</Text> : null}
 
         {ofDay.length === 0 && !q.loading ? (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>Día libre: sin actividades en la rutina.</Text>
           </View>
         ) : (
-          items.map((item) => {
-            if (item.kind === 'gap') {
-              const mins = toMinutes(item.end_time) - toMinutes(item.start_time);
-              return (
-                <View key={`gap-${item.start_time}`} style={styles.gap}>
+          <View style={styles.list}>
+            <DragList
+              key={weekday}
+              activities={ofDay}
+              onMove={move}
+              onDragChange={setDragging}
+              renderGap={(gap, dim) => (
+                <View style={[styles.gap, dim && { opacity: 0.35 }]}>
                   <Text style={styles.gapText}>
-                    {item.start_time}–{item.end_time} · Tiempo libre · {formatDuration(mins)}
+                    {gap.start_time}–{gap.end_time} · Tiempo libre · {formatDuration(toMinutes(gap.end_time) - toMinutes(gap.start_time))}
                   </Text>
                 </View>
-              );
-            }
-            const t = item.activity;
-            const cat = categoryOf(t.category_id);
-            return (
-              <Pressable
-                key={t.id}
-                onPress={() => setTarget({ mode: 'edit', template: t })}
-                style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
-              >
-                <View style={styles.times}>
-                  <Text style={styles.start}>{t.start_time}</Text>
-                  <Text style={styles.end}>{t.end_time}</Text>
-                </View>
-                <View style={[styles.bar, { backgroundColor: cat?.color ?? colors.textMuted }]} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.cardTitle} numberOfLines={1}>
-                    {t.title}
-                  </Text>
-                  <View style={styles.metaRow}>
-                    <CategoryDot color={cat?.color ?? colors.textMuted} />
-                    <Text style={styles.meta}>{cat?.name ?? 'Sin categoría'}</Text>
-                    <Text style={styles.meta}>· {t.kind === 'task' ? 'Tarea' : 'Fija'}</Text>
-                    {t.split_group_id ? <Ionicons name="moon-outline" size={12} color={colors.textMuted} /> : null}
-                  </View>
-                </View>
-                <Ionicons
-                  name={t.notify ? 'notifications-outline' : 'notifications-off-outline'}
-                  size={18}
-                  color={t.notify ? colors.textMuted : colors.textFaint}
-                />
-                <Ionicons name="pencil" size={16} color={colors.textMuted} style={{ marginLeft: spacing.sm }} />
-              </Pressable>
-            );
-          })
+              )}
+              renderActivity={(t, { start_time, end_time, lifted, noRoom, pressProps }) => {
+                const cat = categoryOf(t.category_id);
+                return (
+                  <Pressable
+                    onPress={() => setTarget({ mode: 'edit', template: t })}
+                    {...pressProps}
+                    style={({ pressed }) => [
+                      styles.card,
+                      pressed && !lifted && { opacity: 0.85 },
+                      lifted && styles.lifted,
+                      noRoom && { borderColor: colors.danger },
+                    ]}
+                  >
+                    <View style={styles.times}>
+                      <Text style={styles.start}>{start_time}</Text>
+                      <Text style={styles.end}>{end_time}</Text>
+                    </View>
+                    <View style={[styles.bar, { backgroundColor: cat?.color ?? colors.textMuted }]} />
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={styles.cardTitle} numberOfLines={1}>
+                        {t.title}
+                      </Text>
+                      <View style={styles.metaRow}>
+                        <CategoryDot color={cat?.color ?? colors.textMuted} />
+                        {noRoom ? (
+                          <Text style={[styles.meta, { color: colors.danger }]}>No cabe aquí</Text>
+                        ) : (
+                          <>
+                            <Text style={styles.meta}>{cat?.name ?? 'Sin categoría'}</Text>
+                            <Text style={styles.meta}>· {t.kind === 'task' ? 'Tarea' : 'Fija'}</Text>
+                          </>
+                        )}
+                        {t.split_group_id ? <Ionicons name="moon-outline" size={12} color={colors.textMuted} /> : null}
+                      </View>
+                    </View>
+                    <Ionicons
+                      name={t.notify ? 'notifications-outline' : 'notifications-off-outline'}
+                      size={18}
+                      color={t.notify ? colors.textMuted : colors.textFaint}
+                    />
+                    <Ionicons name="pencil" size={16} color={colors.textMuted} style={{ marginLeft: spacing.sm }} />
+                  </Pressable>
+                );
+              }}
+            />
+          </View>
         )}
 
         <View style={{ marginTop: spacing.sm }}>
@@ -155,6 +189,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: { color: colors.textMuted, fontFamily: fonts.regular, fontSize: 14 },
+  list: { marginBottom: -spacing.sm }, // cada fila ya lleva su margen
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -164,6 +199,16 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.md,
     gap: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  lifted: {
+    backgroundColor: colors.cardRaised,
+    borderColor: colors.accent,
+    shadowColor: '#000',
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
   times: { width: 48, alignItems: 'center' },
   start: { color: colors.text, fontFamily: fonts.display, fontSize: 18, lineHeight: 20 },
@@ -179,6 +224,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
   },
   gapText: { color: colors.textFaint, fontFamily: fonts.regular, fontSize: 13 },
 });
